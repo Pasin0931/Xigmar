@@ -36,6 +36,20 @@ export default function Sidebar() {
         loadUser()
     }, [])
 
+    async function handleLogout() {
+        try {
+            if (!confirm("Do you want to logout ?")) {
+                return
+            }
+            const res = await fetch("/api/auth/logout", { method: "POST" })
+            if (!res.ok) throw new Error(`Logout failed: ${res.status}`)
+            router.replace("/")
+        } catch (error) {
+            alert("Error while logging out")
+            console.error("Could not log out", error)
+        }
+    }
+
     return (
         <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
             <div className="mb-4 flex items-center gap-2.5 px-2">
@@ -60,7 +74,7 @@ export default function Sidebar() {
             </nav>
             <div className="mt-auto">
                 {user ? (
-                    <Profile fullName={user.name} email={user.email} />
+                    <Profile fullName={user.name} email={user.email} onLogout={handleLogout} />
                 ) : (
                     <Profile fullName="..." email="..." />
                 )}
