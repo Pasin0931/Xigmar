@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { CalendarDays, House, ListTodo, NotebookPen } from "lucide-react"
@@ -16,10 +17,38 @@ const items = [
     { label: "Notes", icon: NotebookPen, folder: "/notes" },
 ]
 
-const user = { fullName: "Jhon Doe", email: "example@gmail.com" }
+type User = { id: string; name: string; email: string }
 
 export default function Sidebar() {
     const router = useRouter()
+
+    const [user, setUser] = useState<User | null>(null)
+
+    useEffect(() => {
+        async function loadUser() {
+            try {
+                const res = await fetch("/api/auth/user")
+                if (res.ok) setUser(await res.json())
+            } catch (error) {
+                console.error("Could not load user", error)
+            }
+        }
+        loadUser()
+    }, [])
+
+    async function handleLogout() {
+        try {
+            if (!confirm("Do you want to logout ?")) {
+                return
+            }
+            const res = await fetch("/api/auth/logout", { method: "POST" })
+            if (!res.ok) throw new Error(`Logout failed: ${res.status}`)
+            router.replace("/")
+        } catch (error) {
+            alert("Error while logging out")
+            console.error("Could not log out", error)
+        }
+    }
 
     return (
         <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
@@ -44,7 +73,11 @@ export default function Sidebar() {
                 ))}
             </nav>
             <div className="mt-auto">
-                <Profile fullName={user.fullName} email={user.email} />
+                {user ? (
+                    <Profile fullName={user.name} email={user.email} onLogout={handleLogout} />
+                ) : (
+                    <Profile fullName="..." email="..." />
+                )}
             </div>
         </aside>
     )

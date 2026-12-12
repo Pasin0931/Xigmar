@@ -5,6 +5,8 @@ import Image from "next/image"
 import appIcon from "@/app/icon.png"
 import { Button } from "@/components/ui/button"
 
+import { authClient } from "@/lib/auth-client"
+
 function GoogleIcon() {
     return (
         <svg viewBox="0 0 24 24" aria-hidden data-icon="inline-start">
@@ -17,8 +19,8 @@ function GoogleIcon() {
 }
 
 export default function Auth() {
-    function handleGoogle() {
-        
+    async function handleGoogle() {
+        await authClient.signIn.social({ provider: "google", callbackURL: "/home" })
     }
 
     return (
@@ -35,7 +37,7 @@ export default function Auth() {
                     <GoogleIcon />
                     Continue with Google
                 </Button>
-                
+
                 <p className="mt-4 text-xs text-muted-foreground">
                     Already have an account? Use the same button.
                 </p>

@@ -3,6 +3,8 @@
 import { Menu } from "@base-ui/react/menu"
 import { ChevronsUpDown, LogOut } from "lucide-react"
 
+import Avatar from "@/components/items/avatar"
+
 type ProfileProps = {
     fullName: string
     email: string
@@ -17,11 +19,7 @@ export default function Profile({ fullName, email, onLogout }: ProfileProps) {
         >
             <Menu.Root>
                 <Menu.Trigger className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left transition-colors outline-none select-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-sidebar-accent">
-                    {/* Empty avatar placeholder */}
-                    <span
-                        aria-hidden
-                        className="size-9 shrink-0 rounded-full border-2 border-muted-foreground/50"
-                    />
+                    <Avatar name={fullName} />
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium" title={fullName}>
                             {fullName}
