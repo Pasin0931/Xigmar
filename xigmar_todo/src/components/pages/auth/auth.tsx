@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Image from "next/image"
+import { LoaderCircle } from "lucide-react"
 
 import appIcon from "@/app/icon.png"
 import { Button } from "@/components/ui/button"
@@ -19,8 +21,24 @@ function GoogleIcon() {
 }
 
 export default function Auth() {
+    const [loading, setLoading] = useState(false)
+
+    useEffect(() => {
+        const reset = () => setLoading(false)
+        window.addEventListener("pageshow", reset)
+        return () => window.removeEventListener("pageshow", reset)
+    }, [])
+
     async function handleGoogle() {
-        await authClient.signIn.social({ provider: "google", callbackURL: "/home" })
+        setLoading(true)
+        try {
+            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/home" })
+            if (!error) return // keep spinning until Google opens
+            console.error("Could not sign in", error)
+        } catch (error) {
+            console.error("Could not sign in", error)
+        }
+        setLoading(false)
     }
 
     return (
@@ -33,9 +51,10 @@ export default function Auth() {
                     Keep your tasks, agenda and notes in Xigmar.
                 </p>
 
-                <Button size="lg" className="mt-8 h-11 w-full gap-2.5" onClick={handleGoogle}>
+                <Button size="lg" className="mt-8 h-11 w-full gap-2.5 disabled:opacity-70" disabled={loading} aria-busy={loading} onClick={handleGoogle}>
                     <GoogleIcon />
                     Continue with Google
+                    {loading && <LoaderCircle aria-hidden className="animate-spin" />}
                 </Button>
 
                 <p className="mt-4 text-xs text-muted-foreground">
