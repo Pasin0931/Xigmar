@@ -8,11 +8,110 @@ datasource db {
 }
 
 model Task {
-    id          String   @id @default(auto()) @map("_id") @db.ObjectId
+    id          String   @id @default(nanoid(10)) @map("_id")
     title       String
     description String?
     status      String   @default("pending")  // pending, todo, inprogress, done
+    due_date    DateTime?
+
     createdAt   DateTime @default(now())
 
     user_id     String
+    user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id])
+}
+
+model Agenda {
+    id          String   @id @default(nanoid(10)) @map("_id")
+    title       String
+    description String?
+    status      String   @default("active")  // active, canceled
+    due_date    DateTime?
+
+    createdAt   DateTime @default(now())
+
+    user_id     String
+    user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id])
+}
+
+model Note {
+    id          String   @id @default(nanoid(10)) @map("_id")
+    title       String
+    description String?
+
+    createdAt   DateTime @default(now())
+
+    user_id     String
+    user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+    @@index([user_id])
+}
+
+// People who signed up
+model User {
+    id            String   @id @default(nanoid(10)) @map("_id")
+    name          String
+    email         String   @unique
+    emailVerified Boolean  @default(false)
+    image         String?
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @updatedAt
+
+    sessions Session[]
+    accounts Account[]
+    tasks    Task[]
+    agendas  Agenda[]
+    notes    Note[]
+}
+
+// Who is logged in right now
+model Session {
+    id        String   @id @map("_id")
+    token     String   @unique
+    expiresAt DateTime
+    ipAddress String?
+    userAgent String?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    userId String
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+}
+
+// Links a user to their Google account
+model Account {
+    id                    String    @id @map("_id")
+    accountId             String
+    providerId            String
+    accessToken           String?
+    refreshToken          String?
+    idToken               String?
+    accessTokenExpiresAt  DateTime?
+    refreshTokenExpiresAt DateTime?
+    scope                 String?
+    password              String?
+    createdAt             DateTime  @default(now())
+    updatedAt             DateTime  @updatedAt
+
+    userId String
+    user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+}
+
+// Short-lived codes that check a login is real
+model Verification {
+    id         String   @id @map("_id")
+    identifier String
+    value      String
+    expiresAt  DateTime
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @updatedAt
+
+    @@index([identifier])
 }
