@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Chakra_Petch, Space_Grotesk, JetBrains_Mono } from "next/font/google";
-import Sidebar from "@/components/items/sidebar";
 import "./globals.css";
 
 // Headings: angular, cut-corner letterforms for the high-tech look.
@@ -33,10 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${chakraPetch.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
     >
-      <body className="flex h-screen">
-        <Sidebar />
-        <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
-      </body>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }
