@@ -1,7 +1,10 @@
+"use client"
+
 import Image from "next/image"
 import { CalendarDays, House, ListTodo, NotebookPen } from "lucide-react"
 
 import appIcon from "@/app/icon.png"
+import Profile from "@/components/items/profile"
 import { Button } from "@/components/ui/button"
 
 const items = [
@@ -11,9 +14,11 @@ const items = [
     { label: "Notes", icon: NotebookPen },
 ]
 
+const user = { fullName: "Jhon Doe", email: "example@gmail.com" }
+
 export default function Sidebar() {
     return (
-        <aside className="flex h-screen w-full flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
+        <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
             <div className="mb-4 flex items-center gap-2.5 px-2">
                 <Image src={appIcon} alt="" width={32} height={32} />
                 <span className="font-heading text-lg font-semibold tracking-wide">
@@ -33,6 +38,9 @@ export default function Sidebar() {
                     </Button>
                 ))}
             </nav>
+            <div className="mt-auto">
+                <Profile fullName={user.fullName} email={user.email} />
+            </div>
         </aside>
     )
 }
