@@ -51,6 +51,10 @@ export default function Agenda() {
     const [editAgenda, setEditAgenda] = useState<AgendaProps | null>(null) // null = adding a new one
     const [formOpen, setFormOpen] = useState(false)
     const [saving, setSaving] = useState(false)
+    const [clearOpen, setClearOpen] = useState(false)
+    const [clearing, setClearing] = useState(false)
+    const [clearFrom, setClearFrom] = useState("")
+    const [clearTo, setClearTo] = useState("")
 
     useEffect(() => {
         const load_agendas = async () => {
@@ -90,6 +94,37 @@ export default function Agenda() {
     const go_to_day = (key: string) => {
         setPickedDay(key)
         setPickedMonth(from_key(key))
+    }
+
+    const in_clear_range = (agenda: AgendaProps) => agenda.due_date >= clearFrom && agenda.due_date <= clearTo
+    const clear_count = clearFrom && clearTo ? agendas.filter(in_clear_range).length : 0
+
+    const open_clear = () => {
+        setClearFrom(selected)
+        setClearTo(selected)
+        setClearOpen(true)
+    }
+
+    const handle_clear = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+
+        setClearing(true)
+        try {
+            const res = await fetch("/api/agenda/delete_range", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ from: clearFrom, to: clearTo }),
+            })
+            if (!res.ok) throw new Error(`Clear agendas failed: ${res.status}`)
+
+            setAgendas((current) => current.filter((agenda) => !in_clear_range(agenda)))
+            setClearOpen(false)
+        } catch (error) {
+            console.error(error)
+            alert("Error while clearing agendas !")
+        } finally {
+            setClearing(false)
+        }
     }
 
     const open_form = (agenda: AgendaProps | null) => {
@@ -171,6 +206,10 @@ export default function Agenda() {
             <div className="flex items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold text-[#22C55E]">Your Agenda</h1>
                 <div className="flex items-center gap-2">
+                    <Button variant="destructive" onClick={open_clear}>
+                        <Trash2 data-icon="inline-start" aria-hidden />
+                        Clear
+                    </Button>
                     <Button variant="secondary" onClick={() => go_to_day(today)}>Today</Button>
                     <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => setPickedMonth(new Date(year, month - 1, 1))}>
                         <ChevronLeft aria-hidden />
@@ -317,6 +356,54 @@ export default function Agenda() {
                     </Card>
                 </div>
             </div>
+
+            <Dialog.Root open={clearOpen} onOpenChange={setClearOpen}>
+                <Dialog.Portal>
+                    <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                    <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0">
+                        <Dialog.Title className="text-lg font-semibold">Clear agendas</Dialog.Title>
+
+                        <form onSubmit={handle_clear} className="mt-5 flex flex-col gap-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                    From
+                                    <input
+                                        name="from"
+                                        type="date"
+                                        required
+                                        value={clearFrom}
+                                        onChange={(event) => setClearFrom(event.target.value)}
+                                        className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                    To
+                                    <input
+                                        name="to"
+                                        type="date"
+                                        required
+                                        value={clearTo}
+                                        min={clearFrom}
+                                        onChange={(event) => setClearTo(event.target.value)}
+                                        className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    />
+                                </label>
+                            </div>
+
+                            <p className="text-sm text-muted-foreground">
+                                {clear_count === 0
+                                    ? "No agendas in these dates."
+                                    : `${clear_count} ${clear_count === 1 ? "agenda" : "agendas"} will be deleted. This can't be undone.`}
+                            </p>
+
+                            <div className="mt-2 flex justify-end gap-2">
+                                <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>
+                                <Button type="submit" variant="destructive" disabled={clearing || clear_count === 0}>Delete</Button>
+                            </div>
+                        </form>
+                    </Dialog.Popup>
+                </Dialog.Portal>
+            </Dialog.Root>
 
             <Dialog.Root open={formOpen} onOpenChange={setFormOpen}>
                 <Dialog.Portal>
