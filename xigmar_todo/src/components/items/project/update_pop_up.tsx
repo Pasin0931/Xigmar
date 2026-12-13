@@ -66,8 +66,9 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
                             Description (optional, max 200 letters)
                             <Textarea
                                 name="description"
+                                className="resize-none [scrollbar-width:none]"
                                 defaultValue={project.description ?? ""}
-                                placeholder="What is it about?"
+                                placeholder="What is it about ?"
                                 maxLength={200}
                             />
                         </label>

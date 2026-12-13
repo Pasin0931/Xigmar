@@ -57,7 +57,8 @@ export default function CreatePopUp({ onCreate }: CreatePopUpProps) {
                             Description (optional, max 200 letters)
                             <Textarea
                                 name="description"
-                                placeholder="What is it about?"
+                                className="resize-none [scrollbar-width:none]"
+                                placeholder="What is it about ?"
                                 maxLength={200}
                             />
                         </label>
