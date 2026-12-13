@@ -1,12 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react"
 
 import CreatePopUp from "@/components/items/project/create_pop_up"
 import Description from "@/components/items/project/description"
 import UpdatePopUp from "@/components/items/project/update_pop_up"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 
 type ProjectsProps = {
@@ -139,20 +140,29 @@ export default function Projects() {
 
                         {project.description && <Description text={project.description} />}
 
-                        {project.status === "archive" && (
-                            <div className="mt-auto flex flex-row items-center gap-1">
-                                <p className="text-xs text-destructive font-bold">Archived</p>
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="text-destructive hover:text-destructive"
-                                    aria-label={`Delete ${project.title}`}
-                                    onClick={() => handle_delete(project)}
-                                >
-                                    <Trash2 aria-hidden />
-                                </Button>
-                            </div>
-                        )}
+                        <div className="mt-auto flex items-center justify-between">
+                            {project.status === "archive" && (
+                                <div className="flex flex-row items-center gap-1">
+                                    <p className="text-xs text-destructive font-bold">Archived</p>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="text-destructive hover:text-destructive"
+                                        aria-label={`Delete ${project.title}`}
+                                        onClick={() => handle_delete(project)}
+                                    >
+                                        <Trash2 aria-hidden />
+                                    </Button>
+                                </div>
+                            )}
+                            <Link
+                                href={`/projects/${project.id}`}
+                                aria-label={`View ${project.title}`}
+                                className={buttonVariants({ variant: "outline", size: "sm", className: "ml-auto" })}
+                            >
+                                View
+                            </Link>
+                        </div>
                     </Card>
                 ))}
             </div>
