@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { LoaderCircle } from "lucide-react"
 
 import appIcon from "@/app/icon.png"
@@ -21,6 +22,7 @@ function GoogleIcon() {
 }
 
 export default function Auth() {
+    const router = useRouter()
     const [loading, setLoading] = useState(false)
 
     useEffect(() => {
@@ -32,6 +34,13 @@ export default function Auth() {
     async function handleGoogle() {
         setLoading(true)
         try {
+            // Already logged in: skip Google
+            const { data: session } = await authClient.getSession()
+            if (session) {
+                router.push("/home")
+                return
+            }
+
             const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/home" })
             if (!error) return // keep spinning until Google opens
             console.error("Could not sign in", error)
