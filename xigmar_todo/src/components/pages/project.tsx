@@ -31,7 +31,7 @@ export default function Projects() {
                     <p>New</p>
                 </Button>
             </div>
-            <div className="grid gap-3">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 <Card className="py-10">
 
                 </Card>
