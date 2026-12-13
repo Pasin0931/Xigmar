@@ -54,11 +54,11 @@ export default function CreatePopUp({ onCreate }: CreatePopUpProps) {
                         </label>
 
                         <label className="flex flex-col gap-1.5 text-sm font-medium">
-                            Description (optional)
+                            Description (optional, max 200 letters)
                             <Textarea
                                 name="description"
                                 placeholder="What is it about?"
-                                maxLength={500}
+                                maxLength={200}
                             />
                         </label>
 

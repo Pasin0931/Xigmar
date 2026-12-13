@@ -63,12 +63,12 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
                         </label>
 
                         <label className="flex flex-col gap-1.5 text-sm font-medium">
-                            Description (optional)
+                            Description (optional, max 200 letters)
                             <Textarea
                                 name="description"
                                 defaultValue={project.description ?? ""}
                                 placeholder="What is it about?"
-                                maxLength={500}
+                                maxLength={200}
                             />
                         </label>
 
