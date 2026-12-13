@@ -1,9 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Plus } from "lucide-react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import { ArrowLeft, Plus } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 
 import { Card } from "@/components/ui/card"
 
@@ -22,12 +24,39 @@ type TasksProps = {
 }
 
 export default function Tasks() {
+    const { id } = useParams<{ id: string }>()
+    
     const [Tasks, setTasks] = useState<null | TasksProps[]>([])
+    const [projectName, setProjectName] = useState<string>("...")
+
+    useEffect(() => {
+        const load_project_name = async () => {
+            try {
+                const res = await fetch(`/api/projects/${id}/name`)
+                if (!res.ok) throw new Error(`Read project name failed: ${res.status}`)
+                const { name } = await res.json()
+                setProjectName(name)
+            } catch (error) {
+                console.error(error)
+                alert("Error while loading project name !")
+            }
+        }
+        load_project_name()
+    }, [id])
 
     return (
         <div className="flex h-full flex-col gap-6">
             <div className="flex flex-row items-center justify-between">
-                <h1 className="text-2xl font-semibold text-[#22C55E]">Your Tasks</h1>
+                <div className="flex items-center gap-4">
+                    <Link
+                        href="/projects"
+                        className={buttonVariants({ variant: "secondary", size: "default" })}
+                    >
+                        <ArrowLeft aria-hidden />
+                        Back to Projects
+                    </Link>
+                    <h1 className="text-2xl font-semibold text-[#22C55E]">{projectName}</h1>
+                </div>
                 <Button className="gap-1 px-3">
                     <Plus data-icon="inline-start" aria-hidden />
                     <p>New</p>
