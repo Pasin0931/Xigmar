@@ -1,6 +1,6 @@
 "use client"
 
-import type { FormEvent } from "react"
+import type { DragEvent, FormEvent } from "react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -63,6 +63,8 @@ export default function Tasks() {
     const [editTask, setEditTask] = useState<TasksProps | null>(null)
     const [editOpen, setEditOpen] = useState(false)
     const [saving, setSaving] = useState(false)
+    const [dragTask, setDragTask] = useState<TasksProps | null>(null) // the task being dragged
+    const [overStatus, setOverStatus] = useState<TasksProps["status"] | null>(null) // the card it is over
 
     useEffect(() => {
         const load_project_name = async () => {
@@ -169,11 +171,64 @@ export default function Tasks() {
         }
     }
 
+    const handle_set_status = async (task: TasksProps, status: TasksProps["status"]) => {
+        if (task.status === status) return
+
+        const change_status = (new_status: TasksProps["status"]) =>
+            setTasks((current) => current.map((item) => (item.id === task.id ? { ...item, status: new_status } : item)))
+
+        change_status(status) // move it right away
+        try {
+            const res = await fetch("/api/tasks/set_status", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: task.id, status }),
+            })
+            if (!res.ok) throw new Error(`Set task status failed: ${res.status}`)
+        } catch (error) {
+            console.error(error)
+            change_status(task.status) // put it back
+            alert("Error while moving task !")
+        }
+    }
+
+    // Lets a card receive dragged tasks
+    const drop_area = (status: TasksProps["status"]) => ({
+        "data-over": dragTask !== null && overStatus === status ? true : undefined,
+        onDragOver: (event: DragEvent<HTMLDivElement>) => {
+            if (!dragTask) return
+            event.preventDefault() // allows dropping here
+            setOverStatus(status)
+        },
+        onDragLeave: (event: DragEvent<HTMLDivElement>) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOverStatus(null)
+        },
+        onDrop: (event: DragEvent<HTMLDivElement>) => {
+            event.preventDefault()
+            if (dragTask) handle_set_status(dragTask, status)
+            setDragTask(null)
+            setOverStatus(null)
+        },
+    })
+
     const show_tasks = (status: TasksProps["status"]) => (
-        <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 scheme-dark [scrollbar-width:thin]">
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 [scrollbar-width:none]">
 
             {tasks.filter((task) => task.status === status).sort((a, b) => urgency(a) - urgency(b)).map((task) => (
-                <div key={task.id} className="flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3">
+                <div
+                    key={task.id}
+                    draggable
+                    onDragStart={(event) => {
+                        event.dataTransfer.effectAllowed = "move"
+                        event.dataTransfer.setData("text/plain", task.title)
+                        setDragTask(task)
+                    }}
+                    onDragEnd={() => {
+                        setDragTask(null)
+                        setOverStatus(null)
+                    }}
+                    className={`flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3 cursor-grab active:cursor-grabbing ${dragTask?.id === task.id ? "opacity-40" : ""}`}
+                >
                     <div className="flex items-start justify-between gap-2">
                         <h3 className="min-w-0 pt-0.5 text-sm font-medium break-words">{task.title}</h3>
                         <div className="flex shrink-0">
@@ -292,25 +347,25 @@ export default function Tasks() {
                 </Dialog.Root>
             </div>
             <div className="grid min-h-0 flex-1 grid-cols-4 gap-5">
-                <Card className="flex min-h-0 flex-col items-center pt-0">
+                <Card {...drop_area("pending")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Pending</h2>
 
                     {show_tasks("pending")}
                 </Card>
 
-                <Card className="flex min-h-0 flex-col items-center pt-0">
+                <Card {...drop_area("todo")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">To-Do</h2>
 
                     {show_tasks("todo")}
                 </Card>
 
-                <Card className="flex min-h-0 flex-col items-center pt-0">
+                <Card {...drop_area("inprogress")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">In-Progress</h2>
 
                     {show_tasks("inprogress")}
                 </Card>
 
-                <Card className="flex min-h-0 flex-col items-center pt-0">
+                <Card {...drop_area("done")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Done</h2>
 
                     {show_tasks("done")}
