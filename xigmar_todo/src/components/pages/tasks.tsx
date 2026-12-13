@@ -25,8 +25,8 @@ type TasksProps = {
 
 export default function Tasks() {
     const { id } = useParams<{ id: string }>()
-    
-    const [Tasks, setTasks] = useState<null | TasksProps[]>([])
+
+    const [tasks, setTasks] = useState<null | TasksProps[]>([])
     const [projectName, setProjectName] = useState<string>("...")
 
     useEffect(() => {
@@ -41,7 +41,20 @@ export default function Tasks() {
                 alert("Error while loading project name !")
             }
         }
+        const load_tasks = async () => {
+            try {
+                const res = await fetch(`/api/tasks/read/${id}`)
+                if (!res.ok) throw new Error(`Read project task data failed: ${res.status}`)
+                const these_tasks = await res.json()
+                setTasks(these_tasks)
+            } catch (error) {
+                console.error(error)
+                alert("Error while loading tasks !")
+            }
+        }
+
         load_project_name()
+        load_tasks()
     }, [id])
 
     return (
@@ -63,17 +76,28 @@ export default function Tasks() {
                 </Button>
             </div>
             <div className="grid flex-1 grid-cols-4 gap-5">
-                <Card>
+                <Card className="flex flex-col items-center pt-0">
+                    <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Pending</h2>
 
+            
                 </Card>
-                <Card>
 
+                <Card className="flex flex-col items-center pt-0">
+                    <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">To-Do</h2>
+
+                    
                 </Card>
-                <Card>
 
+                <Card className="flex flex-col items-center pt-0">
+                    <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">In-Progress</h2>
+
+                    
                 </Card>
-                <Card>
 
+                <Card className="flex flex-col items-center pt-0">
+                    <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Done</h2>
+
+                    
                 </Card>
             </div>
         </div>
