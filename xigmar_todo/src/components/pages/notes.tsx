@@ -1,11 +1,241 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
+import type { FormEvent } from "react"
+import { Dialog } from "@base-ui/react/dialog"
+import { Pencil, Plus, Star, Trash2 } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+
+type NotesProps = {
+    id: string
+    title: string
+    description: string | null
+    status: "normal" | "priority"
+}
+
+const BACKDROP = "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0"
+const POPUP = "fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-opacity [scrollbar-width:none] data-ending-style:opacity-0 data-starting-style:opacity-0"
 
 export default function Notes() {
+    const [notes, setNotes] = useState<NotesProps[]>([])
+    const [loading, setLoading] = useState(true)
+
+    const [editNote, setEditNote] = useState<NotesProps | null>(null) // null means adding a new one
+    const [formOpen, setFormOpen] = useState(false)
+    const [saving, setSaving] = useState(false)
+
+    const [viewNote, setViewNote] = useState<NotesProps | null>(null)
+    const [viewOpen, setViewOpen] = useState(false)
+
+    // Priority notes first
+    const shown_notes = [...notes].sort((a, b) => Number(b.status === "priority") - Number(a.status === "priority"))
+
+    useEffect(() => {
+        const load_notes = async () => {
+            try {
+                const res = await fetch("/api/notes/read")
+                if (!res.ok) throw new Error(`Read notes failed: ${res.status}`)
+                setNotes(await res.json())
+            } catch (error) {
+                console.error(error)
+                alert("Error while loading notes !")
+            } finally {
+                setLoading(false)
+            }
+        }
+        load_notes()
+    }, [])
+
+    const open_form = (note: NotesProps | null) => {
+        setEditNote(note)
+        setFormOpen(true)
+    }
+
+    const open_view = (note: NotesProps) => {
+        setViewNote(note)
+        setViewOpen(true)
+    }
+
+    const handle_save = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        const values = {
+            title: String(form.get("title")).trim(),
+            description: String(form.get("description")).trim() || null,
+        }
+
+        setSaving(true)
+        try {
+            const res = await fetch(editNote ? "/api/notes/update" : "/api/notes/create", {
+                method: editNote ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(editNote ? { id: editNote.id, ...values } : values),
+            })
+            if (!res.ok) throw new Error(`Save note failed: ${res.status}`)
+
+            if (editNote) {
+                setNotes((current) => current.map((note) => (note.id === editNote.id ? { ...note, ...values } : note)))
+            } else {
+                const note: NotesProps = await res.json()
+                setNotes((current) => [note, ...current])
+            }
+            setFormOpen(false)
+        } catch (error) {
+            console.error(error)
+            alert("Error while saving note !")
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const handle_set_status = async (note: NotesProps) => {
+        const status = note.status === "priority" ? "normal" : "priority"
+
+        try {
+            const res = await fetch("/api/notes/set_status", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: note.id, status }),
+            })
+            if (!res.ok) throw new Error(`Set note status failed: ${res.status}`)
+
+            setNotes((current) => current.map((item) => (item.id === note.id ? { ...item, status } : item)))
+        } catch (error) {
+            console.error(error)
+            alert("Error while changing note status !")
+        }
+    }
+
+    const handle_delete = async (note: NotesProps) => {
+        if (!confirm(`Delete "${note.title}" ? This can't be undone.`)) return
+
+        try {
+            const res = await fetch(`/api/notes/delete/${note.id}`, { method: "DELETE" })
+            if (!res.ok) throw new Error(`Delete note failed: ${res.status}`)
+
+            setNotes((current) => current.filter(({ id }) => id !== note.id))
+        } catch (error) {
+            console.error(error)
+            alert("Error while deleting note !")
+        }
+    }
+
     return (
-        <div className="flex h-full flex-col items-center justify-center">
-            <h1 className="text-[#22C55E]">home of Notes</h1>
+        <div className="flex h-full flex-col gap-6">
+            <div className="flex flex-row items-center justify-between">
+                <h1 className="text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
+                <Button className="gap-1 px-3" onClick={() => open_form(null)}>
+                    <Plus data-icon="inline-start" aria-hidden />
+                    New
+                </Button>
+            </div>
+
+            {!loading && notes.length === 0 && (
+                <p className="text-sm text-muted-foreground">No notes yet. Click New to add one.</p>
+            )}
+
+            <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+                {shown_notes.map((note) => (
+                    <Card key={note.id} className="relative h-24 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
+                        <h2 className="min-w-0 font-medium">
+                            {/* after:inset-0 makes the whole card clickable */}
+                            <button
+                                type="button"
+                                title={note.title}
+                                onClick={() => open_view(note)}
+                                className="line-clamp-2 w-full cursor-pointer text-left text-sm break-words outline-none after:absolute after:inset-0"
+                            >
+                                {note.title}
+                            </button>
+                        </h2>
+                        <div className="flex items-center justify-between gap-1">
+                            <div className="relative z-10 -ml-1 flex shrink-0">
+                                <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    aria-label={`${note.status === "priority" ? "Unmark" : "Mark"} ${note.title} as priority`}
+                                    onClick={() => handle_set_status(note)}
+                                >
+                                    <Star aria-hidden className={note.status === "priority" ? "fill-[#22C55E] text-[#22C55E]" : ""} />
+                                </Button>
+                                <Button variant="ghost" size="icon-xs" aria-label={`Edit ${note.title}`} onClick={() => open_form(note)}>
+                                    <Pencil aria-hidden />
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-xs"
+                                    className="text-destructive hover:text-destructive"
+                                    aria-label={`Delete ${note.title}`}
+                                    onClick={() => handle_delete(note)}
+                                >
+                                    <Trash2 aria-hidden />
+                                </Button>
+                            </div>
+                            {note.status === "priority" && <p className="text-xs font-bold text-[#22C55E]">Priority</p>}
+                        </div>
+                    </Card>
+                ))}
+            </div>
+
+            <Dialog.Root open={viewOpen} onOpenChange={setViewOpen}>
+                <Dialog.Portal>
+                    <Dialog.Backdrop className={BACKDROP} />
+                    <Dialog.Popup className={POPUP}>
+                        <Dialog.Title className="text-lg font-semibold break-words">{viewNote?.title}</Dialog.Title>
+                        <p className="mt-3 text-sm break-words whitespace-pre-wrap text-muted-foreground">
+                            {viewNote?.description ?? "No description."}
+                        </p>
+                        <div className="mt-6 flex justify-end">
+                            <Dialog.Close render={<Button variant="ghost" />}>Close</Dialog.Close>
+                        </div>
+                    </Dialog.Popup>
+                </Dialog.Portal>
+            </Dialog.Root>
+
+            <Dialog.Root open={formOpen} onOpenChange={setFormOpen}>
+                <Dialog.Portal>
+                    <Dialog.Backdrop className={BACKDROP} />
+                    <Dialog.Popup className={POPUP}>
+                        <Dialog.Title className="text-lg font-semibold">{editNote ? "Edit note" : "New note"}</Dialog.Title>
+
+                        <form onSubmit={handle_save} className="mt-5 flex flex-col gap-4">
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Title
+                                <Input
+                                    name="title"
+                                    defaultValue={editNote?.title}
+                                    placeholder="My note"
+                                    pattern=".*\S.*"
+                                    title="Enter a title"
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    required
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Description (optional, max 2000 letters)
+                                <Textarea
+                                    name="description"
+                                    defaultValue={editNote?.description ?? ""}
+                                    className="max-h-72 min-h-40 resize-none [scrollbar-width:none]"
+                                    placeholder="Write your note"
+                                    maxLength={2000}
+                                />
+                            </label>
+
+                            <div className="mt-2 flex justify-end gap-2">
+                                <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>
+                                <Button type="submit" disabled={saving}>{editNote ? "Save" : "Create"}</Button>
+                            </div>
+                        </form>
+                    </Dialog.Popup>
+                </Dialog.Portal>
+            </Dialog.Root>
         </div>
     )
 }
