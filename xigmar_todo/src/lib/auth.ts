@@ -1,8 +1,6 @@
 import { betterAuth, generateId } from "better-auth"
 import { prismaAdapter } from "better-auth/adapters/prisma"
 
-import { authClient } from "@/lib/auth-client"
-
 import { prisma } from "@/lib/prisma"
 
 export const auth = betterAuth({
