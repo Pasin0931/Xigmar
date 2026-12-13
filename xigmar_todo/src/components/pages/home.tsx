@@ -26,6 +26,7 @@ type HomeProps = {
 }
 
 const UPCOMING_DAYS = 5
+const AT_RISK_DAYS = 2
 
 // 0 is today, 1 is tomorrow, -1 is yesterday
 function days_left(date: string) {
@@ -65,7 +66,7 @@ export default function Home() {
 
     const tasks = [...(data?.tasks ?? [])].sort(by_due_date)
     const overdue = tasks.filter((task) => task.due_date && days_left(task.due_date) < 0)
-    const at_risk = tasks.filter((task) => task.due_date && days_left(task.due_date) >= 0 && days_left(task.due_date) <= 2)
+    const at_risk = tasks.filter((task) => task.due_date && days_left(task.due_date) >= 0 && days_left(task.due_date) <= AT_RISK_DAYS)
     const pending = tasks.filter((task) => task.status === "pending")
     const upcoming = (data?.agendas ?? []).filter((agenda) => {
         const days = days_left(agenda.due_date)
@@ -97,10 +98,13 @@ export default function Home() {
     const show_task = (task: TaskProps, date_color?: string) =>
         show_row(task.id, `/projects/${task.project_id}`, task.title, task.project.title, task.due_date, date_color)
 
-    const show_block = (title: string, rows: ReactNode[], empty: string, className: string, title_color = "") => (
+    const show_block = (title: string, label: string, rows: ReactNode[], empty: string, className: string, title_color = "") => (
         <Card className={`flex min-h-0 flex-col gap-0 py-0 ${className}`}>
-            <div className="flex items-center justify-between border-b border-border bg-muted px-4 py-2.5 text-sm font-semibold">
-                <h2 className={title_color}>{title}</h2>
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2.5 text-sm font-semibold">
+                <h2 className="min-w-0 truncate">
+                    <span className={title_color}>{title}</span>
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">({label})</span>
+                </h2>
                 {data && <span className="text-muted-foreground">{rows.length}</span>}
             </div>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 [scrollbar-width:none]">
@@ -138,11 +142,11 @@ export default function Home() {
             </div>
 
             <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-6 lg:grid-rows-[repeat(2,minmax(11rem,1fr))]">
-                {show_block("Overdue tasks", overdue.map((task) => show_task(task, "text-destructive")), "Nothing overdue.", "lg:col-span-2", "text-destructive")}
-                {show_block("At-Risk tasks", at_risk.map((task) => show_task(task, "text-destructive")), "Nothing at risk.", "lg:col-span-2", "text-destructive")}
-                {show_block("Pending tasks", pending.map((task) => show_task(task)), "No pending tasks.", "lg:col-span-2")}
-                {show_block("Upcoming agenda", upcoming.map((agenda) => show_row(agenda.id, "/agenda", agenda.title, undefined, agenda.due_date)), `Nothing in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
-                {show_block("Priority notes", notes.map((note) => show_row(note.id, "/notes", note.title)), "No priority notes.", "lg:col-span-3")}
+                {show_block("Overdue tasks", "past due date", overdue.map((task) => show_task(task, "text-destructive")), "Nothing overdue.", "lg:col-span-2", "text-destructive")}
+                {show_block("At-Risk tasks", `due in ${AT_RISK_DAYS} days`, at_risk.map((task) => show_task(task, "text-destructive")), "Nothing at risk.", "lg:col-span-2", "text-destructive")}
+                {show_block("Pending tasks", "not started", pending.map((task) => show_task(task)), "No pending tasks.", "lg:col-span-2")}
+                {show_block("Upcoming agenda", `in ${UPCOMING_DAYS} days`, upcoming.map((agenda) => show_row(agenda.id, "/agenda", agenda.title, undefined, agenda.due_date)), `Nothing in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
+                {show_block("Priority notes", "starred", notes.map((note) => show_row(note.id, "/notes", note.title)), "No priority notes.", "lg:col-span-3")}
             </div>
         </div>
     )
