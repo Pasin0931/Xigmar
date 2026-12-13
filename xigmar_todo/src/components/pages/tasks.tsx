@@ -7,6 +7,7 @@ import { useParams } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
 import { ArrowLeft, Plus } from "lucide-react"
 
+import Description from "@/components/items/project/description"
 import { Button, buttonVariants } from "@/components/ui/button"
 
 import { Card } from "@/components/ui/card"
@@ -27,10 +28,15 @@ type TasksProps = {
     due_date: string | null
 }
 
+// "2026-12-20T00:00:00.000Z" becomes "20 Dec 2026"
+function format_date(date: string) {
+    return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+}
+
 export default function Tasks() {
     const { id } = useParams<{ id: string }>()
 
-    const [tasks, setTasks] = useState<null | TasksProps[]>([])
+    const [tasks, setTasks] = useState<TasksProps[]>([])
     const [projectName, setProjectName] = useState<string>("...")
     
     const [createOpen, setCreateOpen] = useState(false)
@@ -84,7 +90,7 @@ export default function Tasks() {
             if (!res.ok) throw new Error(`Create task failed: ${res.status}`)
 
             const task: TasksProps = await res.json()
-            setTasks((current) => [task, ...(current ?? [])])
+            setTasks((current) => [task, ...current])
             setCreateOpen(false)
         } catch (error) {
             console.error(error)
@@ -93,6 +99,22 @@ export default function Tasks() {
             setCreating(false)
         }
     }
+
+    const show_tasks = (status: TasksProps["status"]) => (
+        <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 scheme-dark [scrollbar-width:thin]">
+
+            {tasks.filter((task) => task.status === status).map((task) => (
+                <div key={task.id} className="flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3">
+                    <h3 className="text-sm font-medium break-words">{task.title}</h3>
+                    {task.description && <Description text={task.description} />}
+                    {task.due_date && (
+                        <p className="text-xs text-[#22C55E] pt-4">Due {format_date(task.due_date)}</p>
+                    )}
+                </div>
+            ))}
+
+        </div>
+    )
 
     return (
         <div className="flex h-full flex-col gap-6">
@@ -168,29 +190,29 @@ export default function Tasks() {
                     </Dialog.Portal>
                 </Dialog.Root>
             </div>
-            <div className="grid flex-1 grid-cols-4 gap-5">
-                <Card className="flex flex-col items-center pt-0">
+            <div className="grid min-h-0 flex-1 grid-cols-4 gap-5">
+                <Card className="flex min-h-0 flex-col items-center pt-0">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Pending</h2>
 
-            
+                    {show_tasks("pending")}
                 </Card>
 
-                <Card className="flex flex-col items-center pt-0">
+                <Card className="flex min-h-0 flex-col items-center pt-0">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">To-Do</h2>
 
-                    
+                    {show_tasks("todo")}
                 </Card>
 
-                <Card className="flex flex-col items-center pt-0">
+                <Card className="flex min-h-0 flex-col items-center pt-0">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">In-Progress</h2>
 
-                    
+                    {show_tasks("inprogress")}
                 </Card>
 
-                <Card className="flex flex-col items-center pt-0">
+                <Card className="flex min-h-0 flex-col items-center pt-0">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Done</h2>
 
-                    
+                    {show_tasks("done")}
                 </Card>
             </div>
         </div>
