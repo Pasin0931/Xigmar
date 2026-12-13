@@ -23,7 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Xigmar",
-  description: "Xigmar to-do",
+  description: "Xigmar personal to-do, schedule, progress tracking web application",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

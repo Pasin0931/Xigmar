@@ -5,20 +5,23 @@ import { useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Pencil } from "lucide-react"
 
+import ColorPicker from "@/components/items/project/color_picker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { isProjectColor, type ProjectColor } from "@/lib/project-colors"
 
 type ProjectsProps = {
     id: string
     title: string
     description: string | null
+    color: ProjectColor | null
     status: "online" | "archive"
 }
 
 type UpdatePopUpProps = {
     project: ProjectsProps
-    onUpdate: (values: Omit<ProjectsProps, "id">) => void
+    onUpdate: (values: { title: string; description: string | null; color: ProjectColor | null }) => void
 }
 
 export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
@@ -27,11 +30,12 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
+        const color = form.get("color")
 
         onUpdate({
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
-            status: form.get("status") === "archive" ? "archive" : "online",
+            color: isProjectColor(color) ? color : null,
         })
         setOpen(false)
     }
@@ -73,17 +77,7 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
                             />
                         </label>
 
-                        <label className="flex flex-col gap-1.5 text-sm font-medium">
-                            Status
-                            <select
-                                name="status"
-                                defaultValue={project.status}
-                                className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <option value="online">Online</option>
-                                <option value="archive">Archive</option>
-                            </select>
-                        </label>
+                        <ColorPicker color={project.color} />
 
                         <div className="mt-2 flex justify-end gap-2">
                             <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>
