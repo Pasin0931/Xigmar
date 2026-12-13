@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Image from "next/image"
 import { useRouter } from "next/navigation"
-import { CalendarDays, House, ListTodo, NotebookPen } from "lucide-react"
+import { CalendarDays, FolderKanban, House, NotebookPen } from "lucide-react"
 
 import appIcon from "@/app/icon.png"
 import Profile from "@/components/items/profile"
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 
 const items = [
     { label: "Home", icon: House, folder: "/home" },
-    { label: "Tasks", icon: ListTodo, folder: "/tasks" },
+    { label: "Projects", icon: FolderKanban, folder: "/projects" },
     { label: "Agenda", icon: CalendarDays, folder: "/agenda" },
     { label: "Notes", icon: NotebookPen, folder: "/notes" },
 ]
