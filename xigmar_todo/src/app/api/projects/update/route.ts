@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
-// PUT /api/projects/update: { id, title, description, status }
+// PUT /api/projects/update: { id, title, description } (status has its own route: set_status)
 export async function PUT(req: NextRequest) {
     const session = await auth.api.getSession({ headers: req.headers })
     if (!session) {
@@ -12,7 +12,6 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json().catch(() => null)
     const id = body?.id
-    const status = body?.status
     const title = typeof body?.title === "string" ? body.title.trim() : ""
     const description = typeof body?.description === "string" ? body.description.trim() : ""
 
@@ -25,14 +24,11 @@ export async function PUT(req: NextRequest) {
     if (description.length > 200) {
         return NextResponse.json({ error: "Description is too long (max 200)" }, { status: 400 })
     }
-    if (status !== "online" && status !== "archive") {
-        return NextResponse.json({ error: "Status must be online or archive" }, { status: 400 })
-    }
 
     // user_id makes sure people can only change their own projects
     const { count } = await prisma.project.updateMany({
         where: { id, user_id: session.user.id },
-        data: { title, description: description || null, status },
+        data: { title, description: description || null },
     })
     if (count === 0) {
         return NextResponse.json({ error: "Project not found" }, { status: 404 })

@@ -58,7 +58,7 @@ export default function Auth() {
                 </Button>
 
                 <p className="mt-4 text-xs text-muted-foreground">
-                    Already have an account? Use the same button.
+                    Already have an account ? Use the same button.
                 </p>
             </div>
         </main>

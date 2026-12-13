@@ -18,7 +18,7 @@ type ProjectsProps = {
 
 type UpdatePopUpProps = {
     project: ProjectsProps
-    onUpdate: (values: Omit<ProjectsProps, "id">) => void
+    onUpdate: (values: { title: string; description: string | null }) => void
 }
 
 export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
@@ -31,7 +31,6 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
         onUpdate({
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
-            status: form.get("status") === "archive" ? "archive" : "online",
         })
         setOpen(false)
     }
@@ -71,18 +70,6 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
                                 placeholder="What is it about ?"
                                 maxLength={200}
                             />
-                        </label>
-
-                        <label className="flex flex-col gap-1.5 text-sm font-medium">
-                            Status
-                            <select
-                                name="status"
-                                defaultValue={project.status}
-                                className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                            >
-                                <option value="online">Online</option>
-                                <option value="archive">Archive</option>
-                            </select>
                         </label>
 
                         <div className="mt-2 flex justify-end gap-2">
