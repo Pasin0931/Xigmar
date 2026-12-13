@@ -1,10 +1,14 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react"
+import { useEffect, useState, useSyncExternalStore } from "react"
+import type { FormEvent } from "react"
+import { Dialog } from "@base-ui/react/dialog"
+import { Ban, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 
 type AgendaProps = {
     id: string
@@ -29,16 +33,9 @@ function from_key(key: string) {
     return new Date(year, month - 1, day)
 }
 
-// TODO: replace with data from the API
-function sample_agendas(today: string): AgendaProps[] {
-    const later = from_key(today)
-    later.setDate(later.getDate() + 3)
-
-    return [
-        { id: "1", title: "Team meeting", description: "Talk about the new design", status: "active", due_date: today },
-        { id: "2", title: "Gym", description: null, status: "canceled", due_date: today },
-        { id: "3", title: "Dentist", description: "Bring the insurance card", status: "active", due_date: to_key(later) },
-    ]
+// The API sends "2026-12-13T00:00:00.000Z", the calendar only needs "2026-12-13"
+function to_agenda(agenda: AgendaProps): AgendaProps {
+    return { ...agenda, due_date: agenda.due_date.slice(0, 10) }
 }
 
 const subscribe = () => () => {}
@@ -50,6 +47,26 @@ export default function Agenda() {
     const [pickedDay, setPickedDay] = useState<string | null>(null)
     const [pickedMonth, setPickedMonth] = useState<Date | null>(null)
 
+    const [agendas, setAgendas] = useState<AgendaProps[]>([])
+    const [editAgenda, setEditAgenda] = useState<AgendaProps | null>(null) // null = adding a new one
+    const [formOpen, setFormOpen] = useState(false)
+    const [saving, setSaving] = useState(false)
+
+    useEffect(() => {
+        const load_agendas = async () => {
+            try {
+                const res = await fetch("/api/agenda/read")
+                if (!res.ok) throw new Error(`Read agendas failed: ${res.status}`)
+                const data: AgendaProps[] = await res.json()
+                setAgendas(data.filter((agenda) => agenda.due_date).map(to_agenda))
+            } catch (error) {
+                console.error(error)
+                alert("Error while loading agendas !")
+            }
+        }
+        load_agendas()
+    }, [])
+
     if (!today) return null
 
     const selected = pickedDay ?? today
@@ -60,7 +77,6 @@ export default function Agenda() {
     const first_weekday = new Date(year, month, 1).getDay()
     const days = Array.from({ length: 42 }, (_, index) => new Date(year, month, 1 - first_weekday + index))
 
-    const agendas = sample_agendas(today)
     const selected_agendas = agendas.filter((agenda) => agenda.due_date === selected)
 
     const last_day = from_key(today)
@@ -74,6 +90,80 @@ export default function Agenda() {
     const go_to_day = (key: string) => {
         setPickedDay(key)
         setPickedMonth(from_key(key))
+    }
+
+    const open_form = (agenda: AgendaProps | null) => {
+        setEditAgenda(agenda)
+        setFormOpen(true)
+    }
+
+    const handle_save = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        const values = {
+            title: String(form.get("title")).trim(),
+            description: String(form.get("description")).trim() || null,
+            due_date: editAgenda?.due_date ?? selected,
+        }
+
+        setSaving(true)
+        try {
+            const res = await fetch(editAgenda ? "/api/agenda/update" : "/api/agenda/create", {
+                method: editAgenda ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(editAgenda ? { id: editAgenda.id, ...values } : values),
+            })
+            if (!res.ok) throw new Error(`Save agenda failed: ${res.status}`)
+
+            if (editAgenda) {
+                setAgendas((current) => current.map((agenda) => (agenda.id === editAgenda.id ? { ...agenda, ...values } : agenda)))
+            } else {
+                const agenda = to_agenda(await res.json())
+                setAgendas((current) => [...current, agenda])
+            }
+            setFormOpen(false)
+        } catch (error) {
+            console.error(error)
+            alert("Error while saving agenda !")
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const handle_set_status = async (agenda: AgendaProps) => {
+        const status = agenda.status === "active" ? "canceled" : "active"
+
+        try {
+            const res = await fetch("/api/agenda/set_status", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: agenda.id, status }),
+            })
+            if (!res.ok) throw new Error(`Set agenda status failed: ${res.status}`)
+
+            setAgendas((current) => current.map((item) => (item.id === agenda.id ? { ...item, status } : item)))
+        } catch (error) {
+            console.error(error)
+            alert("Error while changing agenda status !")
+        }
+    }
+
+    const handle_delete = async (agenda: AgendaProps) => {
+        if (!confirm(`Delete "${agenda.title}" ? This can't be undone.`)) return
+
+        try {
+            const res = await fetch("/api/agenda/delete", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: agenda.id }),
+            })
+            if (!res.ok) throw new Error(`Delete agenda failed: ${res.status}`)
+
+            setAgendas((current) => current.filter(({ id }) => id !== agenda.id))
+        } catch (error) {
+            console.error(error)
+            alert("Error while deleting agenda !")
+        }
     }
 
     return (
@@ -149,7 +239,7 @@ export default function Agenda() {
                             <h2 className="text-sm font-semibold">
                                 {from_key(selected).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
                             </h2>
-                            <Button size="sm">
+                            <Button size="sm" onClick={() => open_form(null)}>
                                 <Plus data-icon="inline-start" aria-hidden />
                                 Add
                             </Button>
@@ -169,7 +259,18 @@ export default function Agenda() {
                                                 variant="ghost"
                                                 size="icon-xs"
                                                 className="hover:bg-transparent hover:opacity-70 dark:hover:bg-transparent"
+                                                title={agenda.status === "active" ? "Cancel" : "Restore"}
+                                                aria-label={`${agenda.status === "active" ? "Cancel" : "Restore"} ${agenda.title}`}
+                                                onClick={() => handle_set_status(agenda)}
+                                            >
+                                                {agenda.status === "active" ? <Ban aria-hidden /> : <RotateCcw aria-hidden />}
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                className="hover:bg-transparent hover:opacity-70 dark:hover:bg-transparent"
                                                 aria-label={`Edit ${agenda.title}`}
+                                                onClick={() => open_form(agenda)}
                                             >
                                                 <Pencil aria-hidden />
                                             </Button>
@@ -178,6 +279,7 @@ export default function Agenda() {
                                                 size="icon-xs"
                                                 className="text-destructive hover:bg-transparent hover:text-destructive hover:opacity-70 dark:hover:bg-transparent"
                                                 aria-label={`Delete ${agenda.title}`}
+                                                onClick={() => handle_delete(agenda)}
                                             >
                                                 <Trash2 aria-hidden />
                                             </Button>
@@ -215,6 +317,47 @@ export default function Agenda() {
                     </Card>
                 </div>
             </div>
+
+            <Dialog.Root open={formOpen} onOpenChange={setFormOpen}>
+                <Dialog.Portal>
+                    <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                    <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0">
+                        <Dialog.Title className="text-lg font-semibold">{editAgenda ? "Edit agenda" : "New agenda"}</Dialog.Title>
+
+                        <form onSubmit={handle_save} className="mt-5 flex flex-col gap-4">
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Title
+                                <Input
+                                    name="title"
+                                    defaultValue={editAgenda?.title}
+                                    placeholder="My agenda"
+                                    pattern=".*\S.*"
+                                    title="Enter a title"
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    required
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Description (optional, max 200 letters)
+                                <Textarea
+                                    name="description"
+                                    defaultValue={editAgenda?.description ?? ""}
+                                    className="resize-none [scrollbar-width:none]"
+                                    placeholder="What is it about ?"
+                                    maxLength={200}
+                                />
+                            </label>
+
+                            <div className="mt-2 flex justify-end gap-2">
+                                <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>
+                                <Button type="submit" disabled={saving}>{editAgenda ? "Save" : "Add"}</Button>
+                            </div>
+                        </form>
+                    </Dialog.Popup>
+                </Dialog.Portal>
+            </Dialog.Root>
         </div>
     )
 }
