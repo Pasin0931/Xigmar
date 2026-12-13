@@ -57,6 +57,7 @@ export default function Tasks() {
 
     const [tasks, setTasks] = useState<TasksProps[]>([])
     const [projectName, setProjectName] = useState<string>("...")
+    const [projectStatus, setProjectStatus] = useState<string | null>(null)
     
     const [createOpen, setCreateOpen] = useState(false)
     const [creating, setCreating] = useState(false)
@@ -71,11 +72,12 @@ export default function Tasks() {
             try {
                 const res = await fetch(`/api/projects/${id}/name`)
                 if (!res.ok) throw new Error(`Read project name failed: ${res.status}`)
-                const { name } = await res.json()
+                const { name, status_ } = await res.json()
                 setProjectName(name)
+                setProjectStatus(status_)
             } catch (error) {
                 console.error(error)
-                alert("Error while loading project name !")
+                alert("Error while loading project name/status !")
             }
         }
         const load_tasks = async () => {
@@ -284,6 +286,7 @@ export default function Tasks() {
                         Back to Projects
                     </Link>
                     <h1 className="text-2xl font-semibold text-[#22C55E]">{projectName}</h1>
+                    {projectStatus === "archive" && <p className="pl-2 text-sm font-bold text-destructive">---Archived---</p>}
                 </div>
                 <Dialog.Root open={createOpen} onOpenChange={setCreateOpen}>
                     <Dialog.Trigger render={<Button className="gap-1 px-3" />}>

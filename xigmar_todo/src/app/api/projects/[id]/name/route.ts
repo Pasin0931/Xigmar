@@ -14,10 +14,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     // user_id makes sure people can only read their own projects
     const project = await prisma.project.findFirst({
         where: { id, user_id: session.user.id },
-        select: { title: true },
+        select: { title: true, status: true },
     })
     if (!project) {
         return NextResponse.json({ error: "Project not found" }, { status: 404 })
     }
-    return NextResponse.json({ name: project.title })
+    return NextResponse.json({ name: project.title, status_: project.status })
 }
