@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { Pencil, Plus, Star, Trash2 } from "lucide-react"
+import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -23,6 +23,7 @@ const POPUP = "fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-
 export default function Notes() {
     const [notes, setNotes] = useState<NotesProps[]>([])
     const [loading, setLoading] = useState(true)
+    const [search, setSearch] = useState("")
 
     const [editNote, setEditNote] = useState<NotesProps | null>(null) // null means adding a new one
     const [formOpen, setFormOpen] = useState(false)
@@ -31,8 +32,11 @@ export default function Notes() {
     const [viewNote, setViewNote] = useState<NotesProps | null>(null)
     const [viewOpen, setViewOpen] = useState(false)
 
-    // Priority notes first
-    const shown_notes = [...notes].sort((a, b) => Number(b.status === "priority") - Number(a.status === "priority"))
+    // Notes that match the search, priority ones first
+    const search_text = search.trim().toLowerCase()
+    const shown_notes = notes
+        .filter((note) => `${note.title}\n${note.description ?? ""}`.toLowerCase().includes(search_text))
+        .sort((a, b) => Number(b.status === "priority") - Number(a.status === "priority"))
 
     useEffect(() => {
         const load_notes = async () => {
@@ -126,16 +130,33 @@ export default function Notes() {
 
     return (
         <div className="flex h-full flex-col gap-6">
-            <div className="flex flex-row items-center justify-between">
-                <h1 className="text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
-                <Button className="gap-1 px-3" onClick={() => open_form(null)}>
-                    <Plus data-icon="inline-start" aria-hidden />
-                    New
-                </Button>
+            <div className="flex flex-row items-center justify-between gap-4">
+                <h1 className="shrink-0 text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
+                <div className="flex min-w-0 items-center gap-2">
+                    <div className="relative w-64 min-w-0">
+                        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                            type="search"
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder="Search notes"
+                            aria-label="Search notes"
+                            className="rounded-[6px] pl-8 scheme-dark"
+                        />
+                    </div>
+                    <Button className="gap-1 px-3" onClick={() => open_form(null)}>
+                        <Plus data-icon="inline-start" aria-hidden />
+                        New
+                    </Button>
+                </div>
             </div>
 
             {!loading && notes.length === 0 && (
                 <p className="text-sm text-muted-foreground">No notes yet. Click New to add one.</p>
+            )}
+
+            {notes.length > 0 && shown_notes.length === 0 && (
+                <p className="text-sm text-muted-foreground">No notes match your search.</p>
             )}
 
             <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
