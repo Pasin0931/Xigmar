@@ -61,6 +61,7 @@ model Note {
     id          String   @id @default(nanoid(10)) @map("_id")
     title       String
     description String?
+    status      String   @default("normal")  // normal, priority
 
     createdAt   DateTime @default(now())
 
