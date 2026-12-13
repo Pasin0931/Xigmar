@@ -6,6 +6,7 @@ import { Archive, ArchiveRestore, Trash2 } from "lucide-react"
 
 import CreatePopUp from "@/components/items/project/create_pop_up"
 import Description from "@/components/items/project/description"
+import FilterSelect, { type Filter } from "@/components/items/project/filter_select"
 import UpdatePopUp from "@/components/items/project/update_pop_up"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -19,10 +20,20 @@ type ProjectsProps = {
     status: "online" | "archive"
 }
 
+function matches_filter(project: ProjectsProps, filter: Filter) {
+    if (filter === "all") return true
+    if (filter === "online" || filter === "archive") return project.status === filter
+    if (filter === "no-color") return !project.color
+    return project.color === filter
+}
+
 export default function Projects() {
     const [projects, setProjects] = useState<ProjectsProps[]>([])
 
     const [loading, setLoading] = useState(true)
+    const [filter, setFilter] = useState<Filter>("all")
+
+    const shown_projects = projects.filter((project) => matches_filter(project, filter))
 
     useEffect(() => {
         const load_projects = async () => {
@@ -114,7 +125,10 @@ export default function Projects() {
     return (
         <div className="flex h-full flex-col gap-6">
             <div className="flex flex-row items-center justify-between">
-                <h1 className="text-2xl font-semibold text-[#22C55E]">Your Projects</h1>
+                <div className="flex items-center gap-4">
+                    <h1 className="text-2xl font-semibold text-[#22C55E]">Your Projects</h1>
+                    <FilterSelect value={filter} onChange={setFilter} />
+                </div>
                 <CreatePopUp onCreate={handle_create} />
             </div>
 
@@ -122,8 +136,12 @@ export default function Projects() {
                 <p className="text-sm text-muted-foreground">No projects yet. Click New to add one.</p>
             )}
 
+            {projects.length > 0 && shown_projects.length === 0 && (
+                <p className="text-sm text-muted-foreground">No projects match this filter.</p>
+            )}
+
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-                {projects.map((project) => (
+                {shown_projects.map((project) => (
                     <Card key={project.id} className="relative h-36 min-w-0 gap-1 p-4">
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="truncate font-medium" title={project.title}>{project.title}</h2>
