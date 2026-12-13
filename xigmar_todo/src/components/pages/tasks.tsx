@@ -5,7 +5,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
-import { ArrowLeft, Plus } from "lucide-react"
+import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react"
 
 import Description from "@/components/items/project/description"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -33,6 +33,25 @@ function format_date(date: string) {
     return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 }
 
+// "Overdue" if the date has passed, "At-Risk" if it is today or within 2 days
+function check_due_date(due_date: string) {
+    const now = new Date()
+    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+    const days_left = (new Date(due_date).setUTCHours(0, 0, 0, 0) - today) / (24 * 60 * 60 * 1000)
+
+    if (days_left < 0) return "Overdue"
+    if (days_left <= 2) return "At-Risk"
+    return null
+}
+
+// Puts overdue tasks first, then at-risk ones, then the rest
+function urgency(task: TasksProps) {
+    const due = task.due_date && task.status !== "done" ? check_due_date(task.due_date) : null
+    if (due === "Overdue") return 0
+    if (due === "At-Risk") return 1
+    return 2
+}
+
 export default function Tasks() {
     const { id } = useParams<{ id: string }>()
 
@@ -41,6 +60,9 @@ export default function Tasks() {
     
     const [createOpen, setCreateOpen] = useState(false)
     const [creating, setCreating] = useState(false)
+    const [editTask, setEditTask] = useState<TasksProps | null>(null)
+    const [editOpen, setEditOpen] = useState(false)
+    const [saving, setSaving] = useState(false)
 
     useEffect(() => {
         const load_project_name = async () => {
@@ -100,15 +122,94 @@ export default function Tasks() {
         }
     }
 
+    const handle_update = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        if (!editTask) return
+        const form = new FormData(event.currentTarget)
+        const values = {
+            title: String(form.get("title")).trim(),
+            description: String(form.get("description")).trim() || null,
+            due_date: String(form.get("due_date")) || null,
+        }
+
+        setSaving(true)
+        try {
+            const res = await fetch("/api/tasks/update", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: editTask.id, ...values }),
+            })
+            if (!res.ok) throw new Error(`Update task failed: ${res.status}`)
+
+            setTasks((current) => current.map((task) => (task.id === editTask.id ? { ...task, ...values } : task)))
+            setEditOpen(false)
+        } catch (error) {
+            console.error(error)
+            alert("Error while updating task !")
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const handle_delete = async (task: TasksProps) => {
+        if (!confirm(`Delete "${task.title}" ? This can't be undone`)) return
+
+        try {
+            const res = await fetch("/api/tasks/delete", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: task.id }),
+            })
+            if (!res.ok) throw new Error(`Delete task failed: ${res.status}`)
+
+            setTasks((current) => current.filter(({ id }) => id !== task.id))
+        } catch (error) {
+            console.error(error)
+            alert("Error while deleting task !")
+        }
+    }
+
     const show_tasks = (status: TasksProps["status"]) => (
         <div className="flex min-h-0 w-full flex-1 flex-col gap-2 overflow-y-auto px-3 scheme-dark [scrollbar-width:thin]">
 
-            {tasks.filter((task) => task.status === status).map((task) => (
+            {tasks.filter((task) => task.status === status).sort((a, b) => urgency(a) - urgency(b)).map((task) => (
                 <div key={task.id} className="flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3">
-                    <h3 className="text-sm font-medium break-words">{task.title}</h3>
+                    <div className="flex items-start justify-between gap-2">
+                        <h3 className="min-w-0 pt-0.5 text-sm font-medium break-words">{task.title}</h3>
+                        <div className="flex shrink-0">
+                            <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="hover:bg-transparent hover:opacity-70 dark:hover:bg-transparent"
+                                aria-label={`Edit ${task.title}`}
+                                onClick={() => {
+                                    setEditTask(task)
+                                    setEditOpen(true)
+                                }}
+                            >
+                                <Pencil aria-hidden />
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-destructive hover:bg-transparent hover:opacity-70 dark:hover:bg-transparent hover:text-destructive"
+                                aria-label={`Delete ${task.title}`}
+                                onClick={() => handle_delete(task)}
+                            >
+                                <Trash2 aria-hidden />
+                            </Button>
+                        </div>
+                    </div>
                     {task.description && <Description text={task.description} />}
-                    {task.due_date && (
-                        <p className="text-xs text-[#22C55E] pt-4">Due {format_date(task.due_date)}</p>
+                    {(task.due_date || task.status === "done") && (
+                        <div className="flex items-center justify-between gap-2 pt-4 text-xs">
+                            {task.due_date && <p className="text-[#22C55E]">Due {format_date(task.due_date)}</p>}
+                            {task.status === "done" ? (
+                                <p className="ml-auto font-semibold text-[#22C55E]">Completed</p>
+                            ) : (
+                                task.due_date && <p className="font-semibold text-destructive">{check_due_date(task.due_date)}</p>
+                            )}
+                        </div>
                     )}
                 </div>
             ))}
@@ -215,6 +316,52 @@ export default function Tasks() {
                     {show_tasks("done")}
                 </Card>
             </div>
+
+            <Dialog.Root open={editOpen} onOpenChange={setEditOpen}>
+                <Dialog.Portal>
+                    <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                    <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0">
+                        <Dialog.Title className="text-lg font-semibold">Edit task</Dialog.Title>
+
+                        <form onSubmit={handle_update} className="mt-5 flex flex-col gap-4">
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Title
+                                <Input
+                                    name="title"
+                                    defaultValue={editTask?.title}
+                                    placeholder="My task"
+                                    pattern=".*\S.*"
+                                    title="Enter a title"
+                                    maxLength={100}
+                                    autoComplete="off"
+                                    required
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Description (optional, max 200 letters)
+                                <Textarea
+                                    name="description"
+                                    defaultValue={editTask?.description ?? ""}
+                                    className="resize-none [scrollbar-width:none]"
+                                    placeholder="What needs to be done ?"
+                                    maxLength={200}
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Due date (optional)
+                                <input name="due_date" type="date" defaultValue={editTask?.due_date?.slice(0, 10)} className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" />
+                            </label>
+
+                            <div className="mt-2 flex justify-end gap-2">
+                                <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>
+                                <Button type="submit" disabled={saving}>Save</Button>
+                            </div>
+                        </form>
+                    </Dialog.Popup>
+                </Dialog.Portal>
+            </Dialog.Root>
         </div>
     )
 }
