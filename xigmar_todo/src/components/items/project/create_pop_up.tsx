@@ -5,12 +5,14 @@ import { useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Plus } from "lucide-react"
 
+import ColorPicker from "@/components/items/project/color_picker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { isProjectColor, type ProjectColor } from "@/lib/project-colors"
 
 type CreatePopUpProps = {
-    onCreate: (values: { title: string; description: string | null }) => void
+    onCreate: (values: { title: string; description: string | null; color: ProjectColor | null }) => void
 }
 
 export default function CreatePopUp({ onCreate }: CreatePopUpProps) {
@@ -19,10 +21,12 @@ export default function CreatePopUp({ onCreate }: CreatePopUpProps) {
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
+        const color = form.get("color")
 
         onCreate({
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
+            color: isProjectColor(color) ? color : null,
         })
         setOpen(false)
     }
@@ -62,6 +66,8 @@ export default function CreatePopUp({ onCreate }: CreatePopUpProps) {
                                 maxLength={200}
                             />
                         </label>
+
+                        <ColorPicker />
 
                         <div className="mt-2 flex justify-end gap-2">
                             <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>

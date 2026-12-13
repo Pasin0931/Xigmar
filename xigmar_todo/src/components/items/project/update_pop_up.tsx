@@ -5,20 +5,23 @@ import { useState } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Pencil } from "lucide-react"
 
+import ColorPicker from "@/components/items/project/color_picker"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { isProjectColor, type ProjectColor } from "@/lib/project-colors"
 
 type ProjectsProps = {
     id: string
     title: string
     description: string | null
+    color: ProjectColor | null
     status: "online" | "archive"
 }
 
 type UpdatePopUpProps = {
     project: ProjectsProps
-    onUpdate: (values: { title: string; description: string | null }) => void
+    onUpdate: (values: { title: string; description: string | null; color: ProjectColor | null }) => void
 }
 
 export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
@@ -27,10 +30,12 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
+        const color = form.get("color")
 
         onUpdate({
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
+            color: isProjectColor(color) ? color : null,
         })
         setOpen(false)
     }
@@ -71,6 +76,8 @@ export default function UpdatePopUp({ project, onUpdate }: UpdatePopUpProps) {
                                 maxLength={200}
                             />
                         </label>
+
+                        <ColorPicker color={project.color} />
 
                         <div className="mt-2 flex justify-end gap-2">
                             <Dialog.Close render={<Button variant="ghost" />}>Cancel</Dialog.Close>

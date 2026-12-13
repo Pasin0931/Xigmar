@@ -9,11 +9,13 @@ import Description from "@/components/items/project/description"
 import UpdatePopUp from "@/components/items/project/update_pop_up"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { PROJECT_COLORS, type ProjectColor } from "@/lib/project-colors"
 
 type ProjectsProps = {
     id: string
     title: string
     description: string | null
+    color: ProjectColor | null
     status: "online" | "archive"
 }
 
@@ -38,7 +40,7 @@ export default function Projects() {
         load_projects()
     }, [])
 
-    const handle_create = async (values: { title: string; description: string | null }) => {
+    const handle_create = async (values: { title: string; description: string | null; color: ProjectColor | null }) => {
         try {
             const res = await fetch("/api/projects/create", {
                 method: "POST",
@@ -55,7 +57,7 @@ export default function Projects() {
         }
     }
 
-    const handle_update = async (id: string, values: { title: string; description: string | null }) => {
+    const handle_update = async (id: string, values: { title: string; description: string | null; color: ProjectColor | null }) => {
         try {
             const res = await fetch("/api/projects/update", {
                 method: "PUT",
@@ -122,7 +124,7 @@ export default function Projects() {
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 {projects.map((project) => (
-                    <Card key={project.id} className="h-36 min-w-0 gap-1 p-4">
+                    <Card key={project.id} className="relative h-36 min-w-0 gap-1 p-4">
                         <div className="flex items-center justify-between gap-2">
                             <h2 className="truncate font-medium" title={project.title}>{project.title}</h2>
                             <div className="flex shrink-0">
@@ -163,6 +165,14 @@ export default function Projects() {
                                 View
                             </Link>
                         </div>
+
+                        {project.color && (
+                            <div
+                                aria-hidden
+                                className="absolute inset-x-0 bottom-0 h-[4px]"
+                                style={{ backgroundColor: PROJECT_COLORS[project.color] }}
+                            />
+                        )}
                     </Card>
                 ))}
             </div>

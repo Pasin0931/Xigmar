@@ -11,6 +11,7 @@ model Project {
     id          String   @id @default(nanoid(10)) @map("_id")
     title       String
     description String?
+    color       String?  // default: none - red, blue, green, purple, yellow, orange
     status      String   @default("online")  // online, archive
 
     createdAt   DateTime @default(now())
