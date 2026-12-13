@@ -5,6 +5,7 @@ import type { FormEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Ban, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react"
 
+import Loading from "@/components/items/loading"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -48,6 +49,7 @@ export default function Agenda() {
     const [pickedMonth, setPickedMonth] = useState<Date | null>(null)
 
     const [agendas, setAgendas] = useState<AgendaProps[]>([])
+    const [loading, setLoading] = useState(true)
     const [editAgenda, setEditAgenda] = useState<AgendaProps | null>(null) // null = adding a new one
     const [formOpen, setFormOpen] = useState(false)
     const [saving, setSaving] = useState(false)
@@ -66,12 +68,14 @@ export default function Agenda() {
             } catch (error) {
                 console.error(error)
                 alert("Error while loading agendas !")
+            } finally {
+                setLoading(false)
             }
         }
         load_agendas()
     }, [])
 
-    if (!today) return null
+    if (!today || loading) return <Loading />
 
     const selected = pickedDay ?? today
     const shown = pickedMonth ?? from_key(today)

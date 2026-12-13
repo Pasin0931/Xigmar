@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { CalendarDays, FolderKanban, ListTodo, NotebookPen } from "lucide-react"
 
+import Loading from "@/components/items/loading"
 import { Card } from "@/components/ui/card"
 
 type TaskProps = {
@@ -44,6 +45,7 @@ function by_due_date(a: TaskProps, b: TaskProps) {
 
 export default function Home() {
     const [data, setData] = useState<HomeProps | null>(null)
+    const [loading, setLoading] = useState(true)
 
     useEffect(() => {
         const load_home = async () => {
@@ -54,6 +56,8 @@ export default function Home() {
             } catch (error) {
                 console.error(error)
                 alert("Error while loading home !")
+            } finally {
+                setLoading(false)
             }
         }
         load_home()
@@ -105,6 +109,8 @@ export default function Home() {
             </div>
         </Card>
     )
+
+    if (loading) return <Loading />
 
     return (
         <div className="flex h-full flex-col gap-6">

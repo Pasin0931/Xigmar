@@ -7,6 +7,7 @@ import { useParams } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react"
 
+import Loading from "@/components/items/loading"
 import Description from "@/components/items/project/description"
 import { Button, buttonVariants } from "@/components/ui/button"
 
@@ -56,6 +57,7 @@ export default function Tasks() {
     const { id } = useParams<{ id: string }>()
 
     const [tasks, setTasks] = useState<TasksProps[]>([])
+    const [loading, setLoading] = useState(true)
     const [projectName, setProjectName] = useState<string>("...")
     const [projectStatus, setProjectStatus] = useState<string | null>(null)
     
@@ -92,8 +94,7 @@ export default function Tasks() {
             }
         }
 
-        load_project_name()
-        load_tasks()
+        Promise.all([load_project_name(), load_tasks()]).finally(() => setLoading(false))
     }, [id])
 
     const handle_create = async (event: FormEvent<HTMLFormElement>) => {
@@ -273,6 +274,8 @@ export default function Tasks() {
 
         </div>
     )
+
+    if (loading) return <Loading />
 
     return (
         <div className="flex h-full flex-col gap-6">

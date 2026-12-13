@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react"
 
+import Loading from "@/components/items/loading"
 import CreatePopUp from "@/components/items/project/create_pop_up"
 import Description from "@/components/items/project/description"
 import FilterSelect, { type Filter } from "@/components/items/project/filter_select"
@@ -122,6 +123,8 @@ export default function Projects() {
         }
     }
 
+    if (loading) return <Loading />
+
     return (
         <div className="flex h-full flex-col gap-6">
             <div className="flex flex-row items-center justify-between">
@@ -132,7 +135,7 @@ export default function Projects() {
                 <CreatePopUp onCreate={handle_create} />
             </div>
 
-            {!loading && projects.length === 0 && (
+            {projects.length === 0 && (
                 <p className="text-sm text-muted-foreground">No projects yet. Click New to add one.</p>
             )}
 

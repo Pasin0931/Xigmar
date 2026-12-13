@@ -5,6 +5,7 @@ import type { FormEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
 
+import Loading from "@/components/items/loading"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -128,6 +129,8 @@ export default function Notes() {
         }
     }
 
+    if (loading) return <Loading />
+
     return (
         <div className="flex h-full flex-col gap-6">
             <div className="flex flex-row items-center justify-between gap-4">
@@ -151,7 +154,7 @@ export default function Notes() {
                 </div>
             </div>
 
-            {!loading && notes.length === 0 && (
+            {notes.length === 0 && (
                 <p className="text-sm text-muted-foreground">No notes yet. Click New to add one.</p>
             )}
 
