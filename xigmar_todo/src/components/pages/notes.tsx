@@ -7,6 +7,7 @@ import { Popover } from "@base-ui/react/popover"
 import { Pencil, Plus, Search, Star, Tag, Trash2 } from "lucide-react"
 
 import Loading from "@/components/items/loading"
+import Markdown from "@/components/items/markdown"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -239,11 +240,11 @@ export default function Notes() {
                     <Dialog.Popup className={POPUP}>
                         <Dialog.Title className="text-lg font-semibold break-words">{viewNote?.title}</Dialog.Title>
                         {viewNote?.tag && viewNote.tag !== "none" && (
-                            <p className="mt-1 text-xs font-bold break-words text-[#22C55E]">{viewNote.tag}</p>
+                            <p className="mt-1 text-xs font-bold break-words text-muted-foreground">{viewNote.tag}</p>
                         )}
-                        <p className="mt-3 text-sm break-words whitespace-pre-wrap text-muted-foreground">
-                            {viewNote?.description ?? "No description."}
-                        </p>
+                        <div className="mt-4 border-t border-border pt-4">
+                            <Markdown text={viewNote?.description ?? "No description."} />
+                        </div>
                         <div className="mt-6 flex justify-end">
                             <Dialog.Close render={<Button variant="ghost" />}>Close</Dialog.Close>
                         </div>
@@ -284,7 +285,7 @@ export default function Notes() {
                             </label>
 
                             <label className="flex flex-col gap-1.5 text-sm font-medium">
-                                Description (optional, max 2000 letters)
+                                Description (optional, Markdown works, max 2000 letters)
                                 <Textarea
                                     name="description"
                                     defaultValue={editNote?.description ?? ""}
