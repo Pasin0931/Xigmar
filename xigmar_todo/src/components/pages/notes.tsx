@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { Popover } from "@base-ui/react/popover"
+import { Pencil, Plus, Search, Star, Tag, Trash2 } from "lucide-react"
 
 import Loading from "@/components/items/loading"
 import { Button } from "@/components/ui/button"
@@ -33,6 +34,11 @@ export default function Notes() {
 
     const [viewNote, setViewNote] = useState<NotesProps | null>(null)
     const [viewOpen, setViewOpen] = useState(false)
+
+    // Every tag in use, A to Z
+    const tags = [...new Set(notes.map((note) => note.tag))]
+        .filter((tag) => tag && tag !== "none")
+        .sort((a, b) => a.localeCompare(b))
 
     // Notes that match the search, priority ones first
     const search_text = search.trim().toLowerCase()
@@ -138,6 +144,23 @@ export default function Notes() {
             <div className="flex flex-row items-center justify-between gap-4">
                 <h1 className="shrink-0 text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
                 <div className="flex min-w-0 items-center gap-2">
+                    {/* Hover (or click) to see every tag in use */}
+                    <Popover.Root>
+                        <Popover.Trigger openOnHover delay={100} render={<Button variant="ghost" className="gap-1 px-3" />}>
+                            <Tag data-icon="inline-start" aria-hidden />
+                            Tags
+                        </Popover.Trigger>
+                        <Popover.Portal>
+                            <Popover.Positioner sideOffset={6} className="z-50">
+                                <Popover.Popup aria-label="Tags in use" className="max-h-60 max-w-64 overflow-y-auto rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none">
+                                    {tags.length === 0 && <p className="text-muted-foreground">No tags yet.</p>}
+                                    <ul className="flex flex-col gap-1">
+                                        {tags.map((tag) => <li key={tag} className="break-words">{tag}</li>)}
+                                    </ul>
+                                </Popover.Popup>
+                            </Popover.Positioner>
+                        </Popover.Portal>
+                    </Popover.Root>
                     <div className="relative w-64 min-w-0">
                         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
