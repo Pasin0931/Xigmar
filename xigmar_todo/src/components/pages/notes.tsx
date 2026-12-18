@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { Pencil, Plus, Search, Star, Trash2 } from "lucide-react"
+import { Popover } from "@base-ui/react/popover"
+import { Pencil, Plus, Search, Star, Tag, Trash2 } from "lucide-react"
 
 import Loading from "@/components/items/loading"
+import Markdown from "@/components/items/markdown"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -16,6 +18,7 @@ type NotesProps = {
     title: string
     description: string | null
     status: "normal" | "priority"
+    tag: string // "none" means no tag
 }
 
 const BACKDROP = "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0"
@@ -33,10 +36,15 @@ export default function Notes() {
     const [viewNote, setViewNote] = useState<NotesProps | null>(null)
     const [viewOpen, setViewOpen] = useState(false)
 
+    // Every tag in use, A to Z
+    const tags = [...new Set(notes.map((note) => note.tag))]
+        .filter((tag) => tag && tag !== "none")
+        .sort((a, b) => a.localeCompare(b))
+
     // Notes that match the search, priority ones first
     const search_text = search.trim().toLowerCase()
     const shown_notes = notes
-        .filter((note) => `${note.title}\n${note.description ?? ""}`.toLowerCase().includes(search_text))
+        .filter((note) => `${note.title}\n${note.description ?? ""}\n${note.tag && note.tag !== "none" ? note.tag : ""}`.toLowerCase().includes(search_text))
         .sort((a, b) => Number(b.status === "priority") - Number(a.status === "priority"))
 
     useEffect(() => {
@@ -71,6 +79,7 @@ export default function Notes() {
         const values = {
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
+            tag: String(form.get("tag")).trim() || "none",
         }
 
         setSaving(true)
@@ -136,14 +145,31 @@ export default function Notes() {
             <div className="flex flex-row items-center justify-between gap-4">
                 <h1 className="shrink-0 text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
                 <div className="flex min-w-0 items-center gap-2">
+                    {/* Hover (or click) to see every tag in use */}
+                    <Popover.Root>
+                        <Popover.Trigger openOnHover delay={100} render={<Button variant="ghost" className="gap-1 px-3" />}>
+                            <Tag data-icon="inline-start" aria-hidden />
+                            Tags
+                        </Popover.Trigger>
+                        <Popover.Portal>
+                            <Popover.Positioner sideOffset={6} className="z-50">
+                                <Popover.Popup aria-label="Tags in use" className="max-h-60 max-w-64 overflow-y-auto rounded-lg border border-border bg-popover p-3 text-sm text-popover-foreground shadow-lg outline-none">
+                                    {tags.length === 0 && <p className="text-muted-foreground">No tags yet.</p>}
+                                    <ul className="flex flex-col gap-1">
+                                        {tags.map((tag) => <li key={tag} className="break-words">{tag}</li>)}
+                                    </ul>
+                                </Popover.Popup>
+                            </Popover.Positioner>
+                        </Popover.Portal>
+                    </Popover.Root>
                     <div className="relative w-64 min-w-0">
                         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search notes"
-                            aria-label="Search notes"
+                            placeholder="Search notes or tags"
+                            aria-label="Search notes or tags"
                             className="rounded-[6px] pl-8 scheme-dark"
                         />
                     </div>
@@ -164,7 +190,7 @@ export default function Notes() {
 
             <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
                 {shown_notes.map((note) => (
-                    <Card key={note.id} className="relative h-24 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
+                    <Card key={note.id} className="relative h-28 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
                         <h2 className="min-w-0 font-medium">
                             {/* after:inset-0 makes the whole card clickable */}
                             <button
@@ -176,6 +202,9 @@ export default function Notes() {
                                 {note.title}
                             </button>
                         </h2>
+                        {note.tag && note.tag !== "none" && (
+                            <p title={note.tag} className="truncate text-xs text-muted-foreground">{note.tag}</p>
+                        )}
                         <div className="flex items-center justify-between gap-1">
                             <div className="relative z-10 -ml-1 flex shrink-0">
                                 <Button
@@ -210,9 +239,12 @@ export default function Notes() {
                     <Dialog.Backdrop className={BACKDROP} />
                     <Dialog.Popup className={POPUP}>
                         <Dialog.Title className="text-lg font-semibold break-words">{viewNote?.title}</Dialog.Title>
-                        <p className="mt-3 text-sm break-words whitespace-pre-wrap text-muted-foreground">
-                            {viewNote?.description ?? "No description."}
-                        </p>
+                        {viewNote?.tag && viewNote.tag !== "none" && (
+                            <p className="mt-1 text-xs font-bold break-words text-muted-foreground">{viewNote.tag}</p>
+                        )}
+                        <div className="mt-4 border-t border-border pt-4">
+                            <Markdown text={viewNote?.description ?? "No description."} />
+                        </div>
                         <div className="mt-6 flex justify-end">
                             <Dialog.Close render={<Button variant="ghost" />}>Close</Dialog.Close>
                         </div>
@@ -242,7 +274,18 @@ export default function Notes() {
                             </label>
 
                             <label className="flex flex-col gap-1.5 text-sm font-medium">
-                                Description (optional, max 2000 letters)
+                                Tag (optional)
+                                <Input
+                                    name="tag"
+                                    defaultValue={editNote && editNote.tag !== "none" ? editNote.tag : ""}
+                                    placeholder="Any name, like work or ideas"
+                                    maxLength={30}
+                                    autoComplete="off"
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Description (optional, Markdown works, max 2000 letters)
                                 <Textarea
                                     name="description"
                                     defaultValue={editNote?.description ?? ""}
