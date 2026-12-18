@@ -16,6 +16,7 @@ type NotesProps = {
     title: string
     description: string | null
     status: "normal" | "priority"
+    tag: string // "none" means no tag
 }
 
 const BACKDROP = "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0"
@@ -71,6 +72,7 @@ export default function Notes() {
         const values = {
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
+            tag: String(form.get("tag")).trim() || "none",
         }
 
         setSaving(true)
@@ -210,6 +212,9 @@ export default function Notes() {
                     <Dialog.Backdrop className={BACKDROP} />
                     <Dialog.Popup className={POPUP}>
                         <Dialog.Title className="text-lg font-semibold break-words">{viewNote?.title}</Dialog.Title>
+                        {viewNote?.tag && viewNote.tag !== "none" && (
+                            <p className="mt-1 text-xs font-bold break-words text-[#22C55E]">{viewNote.tag}</p>
+                        )}
                         <p className="mt-3 text-sm break-words whitespace-pre-wrap text-muted-foreground">
                             {viewNote?.description ?? "No description."}
                         </p>
@@ -238,6 +243,17 @@ export default function Notes() {
                                     maxLength={100}
                                     autoComplete="off"
                                     required
+                                />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Tag (optional)
+                                <Input
+                                    name="tag"
+                                    defaultValue={editNote && editNote.tag !== "none" ? editNote.tag : ""}
+                                    placeholder="Any name, like work or ideas"
+                                    maxLength={30}
+                                    autoComplete="off"
                                 />
                             </label>
 

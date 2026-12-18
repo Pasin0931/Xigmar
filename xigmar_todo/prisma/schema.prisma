@@ -62,6 +62,7 @@ model Note {
     title       String
     description String?
     status      String   @default("normal")  // normal, priority
+    tag         String   @default("none")
 
     createdAt   DateTime @default(now())
 
