@@ -37,7 +37,7 @@ export default function Notes() {
     // Notes that match the search, priority ones first
     const search_text = search.trim().toLowerCase()
     const shown_notes = notes
-        .filter((note) => `${note.title}\n${note.description ?? ""}`.toLowerCase().includes(search_text))
+        .filter((note) => `${note.title}\n${note.description ?? ""}\n${note.tag && note.tag !== "none" ? note.tag : ""}`.toLowerCase().includes(search_text))
         .sort((a, b) => Number(b.status === "priority") - Number(a.status === "priority"))
 
     useEffect(() => {
@@ -144,8 +144,8 @@ export default function Notes() {
                             type="search"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search notes"
-                            aria-label="Search notes"
+                            placeholder="Search notes or tags"
+                            aria-label="Search notes or tags"
                             className="rounded-[6px] pl-8 scheme-dark"
                         />
                     </div>
@@ -166,7 +166,7 @@ export default function Notes() {
 
             <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
                 {shown_notes.map((note) => (
-                    <Card key={note.id} className="relative h-24 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
+                    <Card key={note.id} className="relative h-28 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
                         <h2 className="min-w-0 font-medium">
                             {/* after:inset-0 makes the whole card clickable */}
                             <button
@@ -178,6 +178,9 @@ export default function Notes() {
                                 {note.title}
                             </button>
                         </h2>
+                        {note.tag && note.tag !== "none" && (
+                            <p title={note.tag} className="truncate text-xs text-muted-foreground">{note.tag}</p>
+                        )}
                         <div className="flex items-center justify-between gap-1">
                             <div className="relative z-10 -ml-1 flex shrink-0">
                                 <Button
