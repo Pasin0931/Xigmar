@@ -36,6 +36,14 @@ function days_left(date: string) {
     return (new Date(date).setUTCHours(0, 0, 0, 0) - today) / (24 * 60 * 60 * 1000)
 }
 
+// "Today", "in 2 days" or "2 days ago"
+function format_days_left(date: string) {
+    const days = days_left(date)
+    if (days === 0) return "Today"
+    const count = `${Math.abs(days)} ${Math.abs(days) === 1 ? "day" : "days"}`
+    return days > 0 ? `in ${count}` : `${count} ago`
+}
+
 function format_date(date: string) {
     return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 }
@@ -86,7 +94,7 @@ export default function Home() {
         { name: "Notes", count: data?.counts.notes, href: "/notes", icon: NotebookPen },
     ]
 
-    const show_row = (key: string, href: string, title: string, detail?: string, date?: string | null, date_color = "text-[#22C55E]", tag?: AgendaTag, is_today = false) => (
+    const show_row = (key: string, href: string, title: string, detail?: string, date?: string | null, date_color = "text-[#22C55E]", tag?: AgendaTag, when?: string | null) => (
         <Link
             key={key}
             href={href}
@@ -96,25 +104,38 @@ export default function Home() {
                 <span className="block truncate font-medium">{title}</span>
                 {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
             </span>
-            {tag && <span className="shrink-0 text-xs font-semibold" style={{ color: AGENDA_TAGS[tag].color }}>{AGENDA_TAGS[tag].label}</span>}
-            {/* With a tag, the date is as wide as the title so the tag stays in the middle */}
+            {tag && <span className="w-16 shrink-0 text-center text-xs font-semibold" style={{ color: AGENDA_TAGS[tag].color }}>{AGENDA_TAGS[tag].label}</span>}
+            {/* With a tag, this side is as wide as the title so the tag stays in the middle. Set widths line up the rows. */}
             {date && (
-                <span className={`flex text-xs ${tag ? "flex-1 justify-end" : "shrink-0"} ${date_color}`}>
-                    {is_today && <span className="flex-1 text-center">Today</span>}
-                    <span className="shrink-0">{date}</span>
+                <span className={`flex gap-3 text-xs whitespace-nowrap ${tag ? "flex-1 justify-end" : "shrink-0"} ${date_color}`}>
+                    {when && (
+                        <span className="flex flex-1 justify-center">
+                            <span className="min-w-18">{when}</span>
+                        </span>
+                    )}
+                    <span className={`shrink-0 text-right ${tag ? "min-w-24" : "min-w-11"}`}>{date}</span>
                 </span>
             )}
         </Link>
     )
 
     const show_task = (task: TaskProps, date_color?: string) =>
-        show_row(task.id, `/projects/${task.project_id}`, task.title, task.project.title, task.due_date && format_date(task.due_date), date_color)
+        show_row(
+            task.id,
+            `/projects/${task.project_id}`,
+            task.title,
+            task.project.title,
+            task.due_date && format_date(task.due_date),
+            date_color,
+            undefined,
+            task.due_date && format_days_left(task.due_date)
+        )
 
     const show_agenda = (agenda: HomeProps["agendas"][number]) => {
         const is_today = days_left(agenda.start) <= 0 // ended ones are already filtered out
         // Already started: open the agenda page on today instead of the first day
         const href = is_today ? "/agenda" : `/agenda?day=${agenda.start}`
-        return show_row(agenda.id, href, agenda.title, undefined, format_range(agenda.start, agenda.end), undefined, agenda.tag, is_today)
+        return show_row(agenda.id, href, agenda.title, undefined, format_range(agenda.start, agenda.end), undefined, agenda.tag, is_today ? "Today" : format_days_left(agenda.start))
     }
 
     const show_block = (title: string, label: string, rows: ReactNode[], empty: string, className: string, title_color = "") => (
