@@ -48,6 +48,7 @@ model Agenda {
     description String?
     status      String   @default("active")  // active, canceled
     due_date    DateTime?
+    tag         String   @default("activity")  // activity, milestone, task
 
     createdAt   DateTime @default(now())
 
