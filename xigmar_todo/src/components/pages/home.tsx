@@ -110,7 +110,7 @@ export default function Home() {
                 <span className={`flex gap-3 text-xs whitespace-nowrap ${tag ? "flex-1 justify-end" : "shrink-0"} ${date_color}`}>
                     {when && (
                         <span className="flex flex-1 justify-center">
-                            <span className="min-w-18">{when}</span>
+                            <span className="min-w-18 text-muted-foreground">{when}</span>
                         </span>
                     )}
                     <span className={`shrink-0 text-right ${tag ? "min-w-24" : "min-w-11"}`}>{date}</span>
