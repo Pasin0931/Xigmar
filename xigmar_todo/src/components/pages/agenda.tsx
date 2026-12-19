@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { AGENDA_TAGS, isAgendaTag, type AgendaTag } from "@/lib/agenda-tags"
 
 type AgendaProps = {
     id: string
@@ -17,6 +18,7 @@ type AgendaProps = {
     description: string | null
     status: "active" | "canceled"
     due_date: string
+    tag: AgendaTag
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -139,10 +141,12 @@ export default function Agenda() {
     const handle_save = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
+        const tag = form.get("tag")
         const values = {
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
             due_date: editAgenda?.due_date ?? selected,
+            tag: isAgendaTag(tag) ? tag : "activity",
         }
 
         setSaving(true)
@@ -262,7 +266,8 @@ export default function Agenda() {
                                     {day_agendas.slice(0, 2).map((agenda) => (
                                         <span
                                             key={agenda.id}
-                                            className={`relative w-full truncate rounded-[4px] bg-[#22C55E]/15 px-1 text-xs ${agenda.status === "canceled" ? "line-through opacity-50" : ""}`}
+                                            className={`relative w-full truncate rounded-[4px] px-1 text-xs ${agenda.status === "canceled" ? "line-through opacity-50" : ""}`}
+                                            style={{ backgroundColor: AGENDA_TAGS[agenda.tag].calendar }}
                                         >
                                             {agenda.title}
                                         </span>
@@ -294,7 +299,12 @@ export default function Agenda() {
                             )}
 
                             {selected_agendas.map((agenda) => (
-                                <div key={agenda.id} className="flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3">
+                                <div
+                                    key={agenda.id}
+                                    className="flex shrink-0 flex-col gap-1 rounded-lg border p-3"
+                                    // The last 2 letters are the opacity: 40 is 25%, 1A is 10%
+                                    style={{ borderColor: `${AGENDA_TAGS[agenda.tag].color}40`, backgroundColor: `${AGENDA_TAGS[agenda.tag].color}1A` }}
+                                >
                                     <div className="flex items-start justify-between gap-2">
                                         <h3 className="min-w-0 pt-0.5 text-sm font-medium break-words">{agenda.title}</h3>
                                         <div className="flex shrink-0">
@@ -328,6 +338,7 @@ export default function Agenda() {
                                             </Button>
                                         </div>
                                     </div>
+                                    <p className="text-xs font-semibold" style={{ color: AGENDA_TAGS[agenda.tag].color }}>{AGENDA_TAGS[agenda.tag].label}</p>
                                     {agenda.description && <p className="text-xs break-words text-muted-foreground">{agenda.description}</p>}
                                     {agenda.status === "canceled" && <p className="text-xs font-semibold text-destructive">Canceled</p>}
                                 </div>
@@ -350,7 +361,10 @@ export default function Agenda() {
                                     onClick={() => go_to_day(agenda.due_date)}
                                     className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-border p-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span className="min-w-0 truncate font-medium">{agenda.title}</span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{agenda.title}</span>
+                                        <span className="block text-xs" style={{ color: AGENDA_TAGS[agenda.tag].color }}>{AGENDA_TAGS[agenda.tag].label}</span>
+                                    </span>
                                     <span className="shrink-0 text-xs text-[#22C55E]">
                                         {from_key(agenda.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                                     </span>
@@ -428,6 +442,19 @@ export default function Agenda() {
                                     autoComplete="off"
                                     required
                                 />
+                            </label>
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Tag
+                                <select
+                                    name="tag"
+                                    defaultValue={editAgenda?.tag ?? "activity"}
+                                    className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                >
+                                    {Object.entries(AGENDA_TAGS).map(([value, { label }]) => (
+                                        <option key={value} value={value}>{label}</option>
+                                    ))}
+                                </select>
                             </label>
 
                             <label className="flex flex-col gap-1.5 text-sm font-medium">

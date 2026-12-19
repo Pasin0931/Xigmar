@@ -7,6 +7,7 @@ import { CalendarDays, FolderKanban, ListTodo, NotebookPen } from "lucide-react"
 
 import Loading from "@/components/items/loading"
 import { Card } from "@/components/ui/card"
+import { AGENDA_TAGS, type AgendaTag } from "@/lib/agenda-tags"
 
 type TaskProps = {
     id: string
@@ -21,7 +22,7 @@ type HomeProps = {
     name: string
     counts: { projects: number; tasks: number; agendas: number; notes: number }
     tasks: TaskProps[]
-    agendas: { id: string; title: string; due_date: string }[]
+    agendas: { id: string; title: string; due_date: string; tag: AgendaTag }[]
     notes: { id: string; title: string }[]
 }
 
@@ -70,7 +71,7 @@ export default function Home() {
     const pending = tasks.filter((task) => task.status === "pending")
     const upcoming = (data?.agendas ?? []).filter((agenda) => {
         const days = days_left(agenda.due_date)
-        return days >= 1 && days <= UPCOMING_DAYS
+        return days >= 0 && days <= UPCOMING_DAYS
     })
     const notes = data?.notes ?? []
 
@@ -81,17 +82,24 @@ export default function Home() {
         { name: "Notes", count: data?.counts.notes, href: "/notes", icon: NotebookPen },
     ]
 
-    const show_row = (key: string, href: string, title: string, detail?: string, date?: string | null, date_color = "text-[#22C55E]") => (
+    const show_row = (key: string, href: string, title: string, detail?: string, date?: string | null, date_color = "text-[#22C55E]", tag?: AgendaTag) => (
         <Link
             key={key}
             href={href}
             className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
-            <span className="min-w-0">
+            <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{title}</span>
                 {detail && <span className="block truncate text-xs text-muted-foreground">{detail}</span>}
             </span>
-            {date && <span className={`shrink-0 text-xs ${date_color}`}>{format_date(date)}</span>}
+            {tag && <span className="shrink-0 text-xs font-semibold" style={{ color: AGENDA_TAGS[tag].color }}>{AGENDA_TAGS[tag].label}</span>}
+            {/* With a tag, the date is as wide as the title so the tag stays in the middle */}
+            {date && (
+                <span className={`flex text-xs ${tag ? "flex-1 justify-end" : "shrink-0"} ${date_color}`}>
+                    {tag && days_left(date) === 0 && <span className="flex-1 text-center">Today</span>}
+                    <span className="shrink-0">{format_date(date)}</span>
+                </span>
+            )}
         </Link>
     )
 
@@ -145,7 +153,7 @@ export default function Home() {
                 {show_block("Overdue tasks", "past due date", overdue.map((task) => show_task(task, "text-destructive")), "Nothing overdue.", "lg:col-span-2", "text-destructive")}
                 {show_block("At-Risk tasks", `due in ${AT_RISK_DAYS} days`, at_risk.map((task) => show_task(task, "text-destructive")), "Nothing at risk.", "lg:col-span-2", "text-destructive")}
                 {show_block("Pending tasks", "not started", pending.map((task) => show_task(task)), "No pending tasks.", "lg:col-span-2")}
-                {show_block("Upcoming agenda", `in ${UPCOMING_DAYS} days`, upcoming.map((agenda) => show_row(agenda.id, "/agenda", agenda.title, undefined, agenda.due_date)), `Nothing in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
+                {show_block("Upcoming agenda", `today and next ${UPCOMING_DAYS} days`, upcoming.map((agenda) => show_row(agenda.id, "/agenda", agenda.title, undefined, agenda.due_date, undefined, agenda.tag)), `Nothing today or in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
                 {show_block("Priority notes", "starred", notes.map((note) => show_row(note.id, "/notes", note.title)), "No priority notes.", "lg:col-span-3")}
             </div>
         </div>

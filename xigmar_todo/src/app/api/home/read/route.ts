@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
         // A bit wider than 5 days, the page picks the exact days in the user's own timezone
         prisma.agenda.findMany({
             where: { user_id, status: "active", due_date: { gte: new Date(now - 2 * DAY), lte: new Date(now + 7 * DAY) } },
-            select: { id: true, title: true, due_date: true },
+            select: { id: true, title: true, due_date: true, tag: true },
             orderBy: { due_date: "asc" },
         }),
         prisma.note.findMany({
