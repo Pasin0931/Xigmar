@@ -153,7 +153,7 @@ export default function Home() {
                 {show_block("Overdue tasks", "past due date", overdue.map((task) => show_task(task, "text-destructive")), "Nothing overdue.", "lg:col-span-2", "text-destructive")}
                 {show_block("At-Risk tasks", `due in ${AT_RISK_DAYS} days`, at_risk.map((task) => show_task(task, "text-destructive")), "Nothing at risk.", "lg:col-span-2", "text-destructive")}
                 {show_block("Pending tasks", "not started", pending.map((task) => show_task(task)), "No pending tasks.", "lg:col-span-2")}
-                {show_block("Upcoming agenda", `today and next ${UPCOMING_DAYS} days`, upcoming.map((agenda) => show_row(agenda.id, "/agenda", agenda.title, undefined, agenda.due_date, undefined, agenda.tag)), `Nothing today or in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
+                {show_block("Upcoming agenda", `today and next ${UPCOMING_DAYS} days`, upcoming.map((agenda) => show_row(agenda.id, `/agenda?day=${agenda.due_date.slice(0, 10)}`, agenda.title, undefined, agenda.due_date, undefined, agenda.tag)), `Nothing today or in the next ${UPCOMING_DAYS} days.`, "lg:col-span-3")}
                 {show_block("Priority notes", "starred", notes.map((note) => show_row(note.id, "/notes", note.title)), "No priority notes.", "lg:col-span-3")}
             </div>
         </div>

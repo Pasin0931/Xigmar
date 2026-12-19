@@ -43,7 +43,11 @@ function to_agenda(agenda: AgendaProps): AgendaProps {
 
 const subscribe = () => () => {}
 
-export default function Agenda() {
+function is_day(key: string) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(key) && to_key(from_key(key)) === key
+}
+
+export default function Agenda({ day }: { day?: string }) {
     // Today is only known in the browser, so it is null on the server
     const today = useSyncExternalStore(subscribe, () => to_key(new Date()), () => null)
 
@@ -77,10 +81,19 @@ export default function Agenda() {
         load_agendas()
     }, [])
 
+    // Next.js keeps this page's state after leaving it, so forget the picked day for the next visit
+    useEffect(() => {
+        return () => {
+            setPickedDay(null)
+            setPickedMonth(null)
+        }
+    }, [])
+
     if (!today || loading) return <Loading />
 
-    const selected = pickedDay ?? today
-    const shown = pickedMonth ?? from_key(today)
+    const start_day = day && is_day(day) ? day : today
+    const selected = pickedDay ?? start_day
+    const shown = pickedMonth ?? from_key(start_day)
     const year = shown.getFullYear()
     const month = shown.getMonth()
 
@@ -94,7 +107,7 @@ export default function Agenda() {
     const last_key = to_key(last_day)
 
     const upcoming_agendas = agendas
-        .filter((agenda) => agenda.due_date > today && agenda.due_date <= last_key && agenda.status === "active")
+        .filter((agenda) => agenda.due_date >= today && agenda.due_date <= last_key && agenda.status === "active")
         .sort((a, b) => a.due_date.localeCompare(b.due_date))
 
     const go_to_day = (key: string) => {
@@ -366,7 +379,7 @@ export default function Agenda() {
                                         <span className="block text-xs" style={{ color: AGENDA_TAGS[agenda.tag].color }}>{AGENDA_TAGS[agenda.tag].label}</span>
                                     </span>
                                     <span className="shrink-0 text-xs text-[#22C55E]">
-                                        {from_key(agenda.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                                        {agenda.due_date === today ? "Today" : from_key(agenda.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
                                     </span>
                                 </button>
                             ))}
