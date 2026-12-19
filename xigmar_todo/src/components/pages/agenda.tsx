@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { groupAgendas, MAX_AGENDA_DAYS, placeAgendas } from "@/lib/agenda-runs"
+import { AGENDA_TAGS, isAgendaTag, type AgendaTag } from "@/lib/agenda-tags"
 
 type AgendaProps = {
     id: string
@@ -17,10 +19,12 @@ type AgendaProps = {
     description: string | null
     status: "active" | "canceled"
     due_date: string
+    tag: AgendaTag
 }
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 const UPCOMING_DAYS = 5
+const LANES = [0, 1, 2] // agenda rows shown in each calendar day
 
 // Date to "2026-12-13"
 function to_key(date: Date) {
@@ -41,7 +45,11 @@ function to_agenda(agenda: AgendaProps): AgendaProps {
 
 const subscribe = () => () => {}
 
-export default function Agenda() {
+function is_day(key: string) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(key) && to_key(from_key(key)) === key
+}
+
+export default function Agenda({ day }: { day?: string }) {
     // Today is only known in the browser, so it is null on the server
     const today = useSyncExternalStore(subscribe, () => to_key(new Date()), () => null)
 
@@ -52,6 +60,9 @@ export default function Agenda() {
     const [loading, setLoading] = useState(true)
     const [editAgenda, setEditAgenda] = useState<AgendaProps | null>(null) // null = adding a new one
     const [formOpen, setFormOpen] = useState(false)
+    const [multiple, setMultiple] = useState(false) // add to one day or multiple days
+    const [startDate, setStartDate] = useState("")
+    const [stopDate, setStopDate] = useState("")
     const [saving, setSaving] = useState(false)
     const [clearOpen, setClearOpen] = useState(false)
     const [clearing, setClearing] = useState(false)
@@ -75,15 +86,26 @@ export default function Agenda() {
         load_agendas()
     }, [])
 
+    // Next.js keeps this page's state after leaving it, so forget the picked day for the next visit
+    useEffect(() => {
+        return () => {
+            setPickedDay(null)
+            setPickedMonth(null)
+        }
+    }, [])
+
     if (!today || loading) return <Loading />
 
-    const selected = pickedDay ?? today
-    const shown = pickedMonth ?? from_key(today)
+    const start_day = day && is_day(day) ? day : today
+    const selected = pickedDay ?? start_day
+    const shown = pickedMonth ?? from_key(start_day)
     const year = shown.getFullYear()
     const month = shown.getMonth()
 
     const first_weekday = new Date(year, month, 1).getDay()
     const days = Array.from({ length: 42 }, (_, index) => new Date(year, month, 1 - first_weekday + index))
+
+    const blocks = placeAgendas(agendas)
 
     const selected_agendas = agendas.filter((agenda) => agenda.due_date === selected)
 
@@ -91,9 +113,27 @@ export default function Agenda() {
     last_day.setDate(last_day.getDate() + UPCOMING_DAYS)
     const last_key = to_key(last_day)
 
-    const upcoming_agendas = agendas
-        .filter((agenda) => agenda.due_date > today && agenda.due_date <= last_key && agenda.status === "active")
-        .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    // The same agenda on consecutive days is 1 row. One that already started begins at today.
+    const upcoming_agendas = groupAgendas(agendas.filter((agenda) => agenda.due_date >= today && agenda.status === "active"))
+        .map((run) => ({ ...run[0], end: run[run.length - 1].due_date }))
+        .filter((agenda) => agenda.due_date <= last_key)
+
+    const format_day = (key: string) =>
+        key === today ? "Today" : from_key(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+
+    // The last day that can be picked as stop
+    let last_stop: string | undefined
+    if (startDate) {
+        const date = from_key(startDate)
+        date.setDate(date.getDate() + MAX_AGENDA_DAYS - 1)
+        last_stop = to_key(date)
+    }
+
+    // Stop can't be before start
+    const change_start = (key: string) => {
+        setStartDate(key)
+        if (key > stopDate) setStopDate(key)
+    }
 
     const go_to_day = (key: string) => {
         setPickedDay(key)
@@ -133,16 +173,21 @@ export default function Agenda() {
 
     const open_form = (agenda: AgendaProps | null) => {
         setEditAgenda(agenda)
+        setMultiple(false)
+        setStartDate(selected)
+        setStopDate(selected)
         setFormOpen(true)
     }
 
     const handle_save = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
         const form = new FormData(event.currentTarget)
+        const tag = form.get("tag")
         const values = {
             title: String(form.get("title")).trim(),
             description: String(form.get("description")).trim() || null,
-            due_date: editAgenda?.due_date ?? selected,
+            due_date: editAgenda?.due_date ?? startDate,
+            tag: isAgendaTag(tag) ? tag : "activity",
         }
 
         setSaving(true)
@@ -150,15 +195,17 @@ export default function Agenda() {
             const res = await fetch(editAgenda ? "/api/agenda/update" : "/api/agenda/create", {
                 method: editAgenda ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(editAgenda ? { id: editAgenda.id, ...values } : values),
+                body: JSON.stringify(editAgenda ? { id: editAgenda.id, ...values } : { ...values, until: multiple ? stopDate : startDate }),
             })
             if (!res.ok) throw new Error(`Save agenda failed: ${res.status}`)
 
             if (editAgenda) {
                 setAgendas((current) => current.map((agenda) => (agenda.id === editAgenda.id ? { ...agenda, ...values } : agenda)))
             } else {
-                const agenda = to_agenda(await res.json())
-                setAgendas((current) => [...current, agenda])
+                // 1 agenda for each day
+                const created: AgendaProps[] = await res.json()
+                setAgendas((current) => [...current, ...created.map(to_agenda)])
+                go_to_day(startDate)
             }
             setFormOpen(false)
         } catch (error) {
@@ -242,6 +289,8 @@ export default function Agenda() {
                             const is_weekend = weekday === 0 || weekday === 6
                             const is_other_month = date.getMonth() !== month
                             const day_agendas = agendas.filter((agenda) => agenda.due_date === key)
+                            const lane_agendas = LANES.map((lane) => day_agendas.find((agenda) => blocks.get(agenda.id)?.lane === lane))
+                            const hidden_count = day_agendas.length - lane_agendas.filter(Boolean).length
 
                             let number_color = is_weekend ? "text-[#22C55E]" : ""
                             if (is_other_month) number_color = "text-muted-foreground/40"
@@ -254,21 +303,42 @@ export default function Agenda() {
                                     aria-pressed={key === selected}
                                     aria-label={`${date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}, ${day_agendas.length} agenda`}
                                     onClick={() => setPickedDay(key)}
-                                    className="relative flex min-h-0 min-w-0 flex-col gap-1 overflow-hidden bg-card p-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:ring-2 aria-pressed:ring-[#22C55E] aria-pressed:ring-inset"
+                                    className="relative flex min-h-0 min-w-0 flex-col gap-1 overflow-x-visible overflow-y-clip bg-card p-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-pressed:ring-2 aria-pressed:ring-[#22C55E] aria-pressed:ring-inset"
                                 >
                                     <span className={`relative flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${number_color}`}>
                                         {date.getDate()}
                                     </span>
-                                    {day_agendas.slice(0, 2).map((agenda) => (
-                                        <span
-                                            key={agenda.id}
-                                            className={`relative w-full truncate rounded-[4px] bg-[#22C55E]/15 px-1 text-xs ${agenda.status === "canceled" ? "line-through opacity-50" : ""}`}
-                                        >
-                                            {agenda.title}
-                                        </span>
-                                    ))}
-                                    {day_agendas.length > 2 && (
-                                        <span className="relative px-1 text-xs text-muted-foreground">+{day_agendas.length - 2} more</span>
+                                    {lane_agendas.map((agenda, lane) => {
+                                        const block = agenda && blocks.get(agenda.id)
+
+                                        // 1 bar covers the whole week, drawn by its first day there. Other days only keep the space.
+                                        if (!agenda || !block || (block.days_before > 0 && weekday !== 0)) {
+                                            return <span key={lane} aria-hidden className="h-4 shrink-0" />
+                                        }
+
+                                        const from_last_week = block.days_before > 0
+                                        const to_next_week = block.days_after > 6 - weekday
+                                        const more_days = Math.min(block.days_after, 6 - weekday)
+                                        // Between 2 days: 6px padding on both sides + 1px line. A side that goes on to another week reaches the edge.
+                                        const extra = more_days * 13 + (from_last_week ? 6 : 0) + (to_next_week ? 6 : 0)
+
+                                        return (
+                                            <span
+                                                key={lane}
+                                                // Clicks go through the bar, to the day under it
+                                                className={`pointer-events-none relative z-10 h-4 shrink-0 truncate bg-card px-1 text-xs ${from_last_week ? "-ml-1.5" : "rounded-l-[4px]"} ${to_next_week ? "" : "rounded-r-[4px]"} ${agenda.status === "canceled" ? "line-through opacity-50" : ""}`}
+                                                style={{
+                                                    width: `calc(${(more_days + 1) * 100}% + ${extra}px)`,
+                                                    // The see-through color is on top of bg-card, so the line between days doesn't show through
+                                                    backgroundImage: `linear-gradient(${AGENDA_TAGS[agenda.tag].calendar} 0 0)`,
+                                                }}
+                                            >
+                                                {agenda.title}
+                                            </span>
+                                        )
+                                    })}
+                                    {hidden_count > 0 && (
+                                        <span className="relative px-1 text-xs text-muted-foreground">+{hidden_count} more</span>
                                     )}
                                 </button>
                             )
@@ -294,7 +364,12 @@ export default function Agenda() {
                             )}
 
                             {selected_agendas.map((agenda) => (
-                                <div key={agenda.id} className="flex shrink-0 flex-col gap-1 rounded-lg border border-[#22C55E]/25 bg-[#22C55E]/10 p-3">
+                                <div
+                                    key={agenda.id}
+                                    className="flex shrink-0 flex-col gap-1 rounded-lg border p-3"
+                                    // The last 2 letters are the opacity: 40 is 25%, 1A is 10%
+                                    style={{ borderColor: `${AGENDA_TAGS[agenda.tag].color}40`, backgroundColor: `${AGENDA_TAGS[agenda.tag].color}1A` }}
+                                >
                                     <div className="flex items-start justify-between gap-2">
                                         <h3 className="min-w-0 pt-0.5 text-sm font-medium break-words">{agenda.title}</h3>
                                         <div className="flex shrink-0">
@@ -328,6 +403,7 @@ export default function Agenda() {
                                             </Button>
                                         </div>
                                     </div>
+                                    <p className="text-xs font-semibold" style={{ color: AGENDA_TAGS[agenda.tag].color }}>{AGENDA_TAGS[agenda.tag].label}</p>
                                     {agenda.description && <p className="text-xs break-words text-muted-foreground">{agenda.description}</p>}
                                     {agenda.status === "canceled" && <p className="text-xs font-semibold text-destructive">Canceled</p>}
                                 </div>
@@ -350,9 +426,12 @@ export default function Agenda() {
                                     onClick={() => go_to_day(agenda.due_date)}
                                     className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-border p-3 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
                                 >
-                                    <span className="min-w-0 truncate font-medium">{agenda.title}</span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{agenda.title}</span>
+                                        <span className="block text-xs" style={{ color: AGENDA_TAGS[agenda.tag].color }}>{AGENDA_TAGS[agenda.tag].label}</span>
+                                    </span>
                                     <span className="shrink-0 text-xs text-[#22C55E]">
-                                        {from_key(agenda.due_date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                                        {format_day(agenda.due_date)}{agenda.end !== agenda.due_date && ` – ${format_day(agenda.end)}`}
                                     </span>
                                 </button>
                             ))}
@@ -428,6 +507,59 @@ export default function Agenda() {
                                     autoComplete="off"
                                     required
                                 />
+                            </label>
+
+                            {!editAgenda && (
+                                <div className="flex flex-col gap-3">
+                                    <div role="group" aria-label="How many days" className="grid grid-cols-2 gap-2">
+                                        <Button type="button" variant={multiple ? "ghost" : "secondary"} aria-pressed={!multiple} onClick={() => setMultiple(false)}>
+                                            One day
+                                        </Button>
+                                        <Button type="button" variant={multiple ? "secondary" : "ghost"} aria-pressed={multiple} onClick={() => setMultiple(true)}>
+                                            Multiple days
+                                        </Button>
+                                    </div>
+
+                                    <div className={`grid gap-4 ${multiple ? "grid-cols-2" : ""}`}>
+                                        <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                            {multiple ? "Start" : "Date"}
+                                            <input
+                                                type="date"
+                                                required
+                                                value={startDate}
+                                                onChange={(event) => change_start(event.target.value)}
+                                                className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                            />
+                                        </label>
+                                        {multiple && (
+                                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                                Stop (max {MAX_AGENDA_DAYS} days)
+                                                <input
+                                                    type="date"
+                                                    required
+                                                    value={stopDate}
+                                                    min={startDate}
+                                                    max={last_stop}
+                                                    onChange={(event) => setStopDate(event.target.value)}
+                                                    className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                                />
+                                            </label>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <label className="flex flex-col gap-1.5 text-sm font-medium">
+                                Tag
+                                <select
+                                    name="tag"
+                                    defaultValue={editAgenda?.tag ?? "activity"}
+                                    className="h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                                >
+                                    {Object.entries(AGENDA_TAGS).map(([value, { label }]) => (
+                                        <option key={value} value={value}>{label}</option>
+                                    ))}
+                                </select>
                             </label>
 
                             <label className="flex flex-col gap-1.5 text-sm font-medium">
