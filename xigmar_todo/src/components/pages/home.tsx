@@ -139,7 +139,7 @@ export default function Home() {
     }
 
     const show_block = (title: string, label: string, rows: ReactNode[], empty: string, className: string, title_color = "") => (
-        <Card className={`flex min-h-0 flex-col gap-0 py-0 ${className}`}>
+        <Card className={`flex max-h-80 min-h-0 flex-col gap-0 py-0 lg:max-h-none ${className}`}>
             <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2.5 text-sm font-semibold">
                 <h2 className="min-w-0 truncate">
                     <span className={title_color}>{title}</span>
@@ -157,7 +157,7 @@ export default function Home() {
     if (loading) return <Loading />
 
     return (
-        <div className="flex h-full flex-col gap-6">
+        <div className="flex min-h-full flex-col gap-6 md:h-full">
             <div className="flex items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold text-[#22C55E]">Home</h1>
                 {data && (
@@ -167,7 +167,7 @@ export default function Home() {
                 )}
             </div>
 
-            <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
                 {counts.map(({ name, count, href, icon: Icon }) => (
                     <Link key={name} href={href} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <Card className="flex flex-row items-center justify-between p-4 transition-colors hover:bg-accent">

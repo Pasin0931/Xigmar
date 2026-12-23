@@ -126,9 +126,9 @@ export default function Projects() {
     if (loading) return <Loading />
 
     return (
-        <div className="flex h-full flex-col gap-6">
-            <div className="flex flex-row items-center justify-between">
-                <div className="flex items-center gap-4">
+        <div className="flex min-h-full flex-col gap-6 md:h-full">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-3 md:gap-4">
                     <h1 className="text-2xl font-semibold text-[#22C55E]">Your Projects</h1>
                     <FilterSelect value={filter} onChange={setFilter} />
                 </div>
@@ -143,7 +143,7 @@ export default function Projects() {
                 <p className="text-sm text-muted-foreground">No projects match this filter.</p>
             )}
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 {shown_projects.map((project) => (
                     <Card key={project.id} className="relative h-36 min-w-0 gap-1 p-4">
                         <div className="flex items-center justify-between gap-2">
