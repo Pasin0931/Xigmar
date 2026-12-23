@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { Dialog } from "@base-ui/react/dialog"
@@ -20,9 +20,33 @@ const items = [
 
 type User = { id: string; name: string; email: string }
 
+// Reads the URL to highlight the current page, so it must sit inside <Suspense>
+function NavButtons({ onGo }: { onGo: (folder: string) => void }) {
+    const pathname = usePathname()
+    return <NavList onGo={onGo} current={pathname} />
+}
+
+function NavList({ onGo, current }: { onGo: (folder: string) => void; current: string | null }) {
+    return (
+        <nav aria-label="Main" className="flex flex-col gap-1">
+            {items.map(({ label, icon: Icon, folder }) => (
+                <Button
+                    key={label}
+                    variant={current?.startsWith(folder) ? "secondary" : "ghost"}
+                    size="lg"
+                    className="w-full justify-start"
+                    onClick={() => onGo(folder)}
+                >
+                    <Icon data-icon="inline-start" aria-hidden />
+                    {label}
+                </Button>
+            ))}
+        </nav>
+    )
+}
+
 export default function Sidebar() {
     const router = useRouter()
-    const pathname = usePathname()
 
     const [menuOpen, setMenuOpen] = useState(false)
     const [user, setUser] = useState<User | null>(null)
@@ -62,26 +86,17 @@ export default function Sidebar() {
         </div>
     )
 
+    function go(folder: string) {
+        setMenuOpen(false)
+        router.push(folder)
+    }
+
     // Same content for the desktop sidebar and the phone menu
     const content = (
         <>
-            <nav aria-label="Main" className="flex flex-col gap-1">
-                {items.map(({ label, icon: Icon, folder }) => (
-                    <Button
-                        key={label}
-                        variant={pathname.startsWith(folder) ? "secondary" : "ghost"}
-                        size="lg"
-                        className="w-full justify-start"
-                        onClick={() => {
-                            setMenuOpen(false)
-                            router.push(folder)
-                        }}
-                    >
-                        <Icon data-icon="inline-start" aria-hidden />
-                        {label}
-                    </Button>
-                ))}
-            </nav>
+            <Suspense fallback={<NavList onGo={go} current={null} />}>
+                <NavButtons onGo={go} />
+            </Suspense>
             <div className="mt-auto">
                 {user ? (
                     <Profile fullName={user.name} email={user.email} onLogout={handleLogout} />
