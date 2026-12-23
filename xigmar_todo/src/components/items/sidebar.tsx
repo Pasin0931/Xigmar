@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
-import { useRouter } from "next/navigation"
-import { CalendarDays, FolderKanban, House, NotebookPen } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { Dialog } from "@base-ui/react/dialog"
+import { CalendarDays, FolderKanban, House, Menu, NotebookPen, X } from "lucide-react"
 
 import appIcon from "@/app/icon.png"
 import Profile from "@/components/items/profile"
@@ -21,7 +22,9 @@ type User = { id: string; name: string; email: string }
 
 export default function Sidebar() {
     const router = useRouter()
+    const pathname = usePathname()
 
+    const [menuOpen, setMenuOpen] = useState(false)
     const [user, setUser] = useState<User | null>(null)
 
     useEffect(() => {
@@ -50,22 +53,29 @@ export default function Sidebar() {
         }
     }
 
-    return (
-        <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground">
-            <div className="mb-4 flex items-center gap-2.5 px-2">
-                <Image src={appIcon} alt="" width={32} height={32} />
-                <span className="font-heading text-lg font-semibold tracking-wide">
-                    Xigmar
-                </span>
-            </div>
+    const logo = (
+        <div className="flex items-center gap-2.5 px-2">
+            <Image src={appIcon} alt="" width={32} height={32} />
+            <span className="font-heading text-lg font-semibold tracking-wide">
+                Xigmar
+            </span>
+        </div>
+    )
+
+    // Same content for the desktop sidebar and the phone menu
+    const content = (
+        <>
             <nav aria-label="Main" className="flex flex-col gap-1">
                 {items.map(({ label, icon: Icon, folder }) => (
                     <Button
                         key={label}
-                        variant="ghost"
+                        variant={pathname.startsWith(folder) ? "secondary" : "ghost"}
                         size="lg"
                         className="w-full justify-start"
-                        onClick={() => router.push(folder)}
+                        onClick={() => {
+                            setMenuOpen(false)
+                            router.push(folder)
+                        }}
                     >
                         <Icon data-icon="inline-start" aria-hidden />
                         {label}
@@ -79,6 +89,39 @@ export default function Sidebar() {
                     <Profile fullName="..." email="..." />
                 )}
             </div>
-        </aside>
+        </>
+    )
+
+    return (
+        <>
+            {/* Desktop: always shown on the left */}
+            <aside className="hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground md:flex">
+                <div className="mb-4">{logo}</div>
+                {content}
+            </aside>
+
+            {/* Phone: top bar with a menu button */}
+            <header className="flex shrink-0 items-center justify-between border-b border-sidebar-border bg-sidebar px-2 py-2 text-sidebar-foreground md:hidden">
+                {logo}
+                <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+                    <Dialog.Trigger render={<Button variant="ghost" size="icon" aria-label="Open menu" />}>
+                        <Menu aria-hidden />
+                    </Dialog.Trigger>
+                    <Dialog.Portal>
+                        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/60 transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                        <Dialog.Popup className="fixed inset-y-0 left-0 z-50 flex w-64 max-w-[80vw] flex-col border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground outline-none transition-transform data-ending-style:-translate-x-full data-starting-style:-translate-x-full">
+                            <Dialog.Title className="sr-only">Menu</Dialog.Title>
+                            <div className="mb-4 flex items-center justify-between">
+                                {logo}
+                                <Dialog.Close render={<Button variant="ghost" size="icon" aria-label="Close menu" />}>
+                                    <X aria-hidden />
+                                </Dialog.Close>
+                            </div>
+                            {content}
+                        </Dialog.Popup>
+                    </Dialog.Portal>
+                </Dialog.Root>
+            </header>
+        </>
     )
 }

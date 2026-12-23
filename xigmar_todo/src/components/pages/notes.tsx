@@ -141,10 +141,10 @@ export default function Notes() {
     if (loading) return <Loading />
 
     return (
-        <div className="flex h-full flex-col gap-6">
-            <div className="flex flex-row items-center justify-between gap-4">
+        <div className="flex min-h-full flex-col gap-6 md:h-full">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="shrink-0 text-2xl font-semibold text-[#22C55E]">Your Notes</h1>
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                     {/* Hover (or click) to see every tag in use */}
                     <Popover.Root>
                         <Popover.Trigger openOnHover delay={100} render={<Button variant="ghost" className="gap-1 px-3" />}>
@@ -162,7 +162,7 @@ export default function Notes() {
                             </Popover.Positioner>
                         </Popover.Portal>
                     </Popover.Root>
-                    <div className="relative w-64 min-w-0">
+                    <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
                         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             type="search"
@@ -188,7 +188,7 @@ export default function Notes() {
                 <p className="text-sm text-muted-foreground">No notes match your search.</p>
             )}
 
-            <div className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {shown_notes.map((note) => (
                     <Card key={note.id} className="relative h-28 min-w-0 justify-between gap-1 p-3 transition-colors hover:bg-accent has-[h2_button:focus-visible]:ring-2 has-[h2_button:focus-visible]:ring-ring">
                         <h2 className="min-w-0 font-medium">

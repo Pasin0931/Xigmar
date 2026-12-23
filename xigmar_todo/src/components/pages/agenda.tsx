@@ -253,10 +253,10 @@ export default function Agenda({ day }: { day?: string }) {
     }
 
     return (
-        <div className="flex h-full flex-col gap-6">
-            <div className="flex items-center justify-between gap-4">
+        <div className="flex min-h-full flex-col gap-6 md:h-full">
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-semibold text-[#22C55E]">Your Agenda</h1>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button variant="destructive" onClick={open_clear}>
                         <Trash2 data-icon="inline-start" aria-hidden />
                         Clear
@@ -265,7 +265,7 @@ export default function Agenda({ day }: { day?: string }) {
                     <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => setPickedMonth(new Date(year, month - 1, 1))}>
                         <ChevronLeft aria-hidden />
                     </Button>
-                    <p className="w-36 text-center font-medium">
+                    <p className="w-32 text-center font-medium md:w-36">
                         {shown.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
                     </p>
                     <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => setPickedMonth(new Date(year, month + 1, 1))}>
@@ -274,8 +274,8 @@ export default function Agenda({ day }: { day?: string }) {
                 </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 gap-5">
-                <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex min-h-0 flex-1 flex-col gap-5 lg:flex-row">
+                <div className="flex h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:h-auto lg:flex-1">
                     <div className="grid grid-cols-7 bg-[#22C55E] text-black">
                         {WEEKDAYS.map((weekday) => (
                             <p key={weekday} className="truncate px-1 py-2 text-center text-xs font-bold uppercase">{weekday}</p>
@@ -346,8 +346,8 @@ export default function Agenda({ day }: { day?: string }) {
                     </div>
                 </div>
 
-                <div className="flex w-72 shrink-0 flex-col gap-5">
-                    <Card className="flex min-h-0 flex-1 flex-col gap-0 py-0">
+                <div className="flex w-full shrink-0 flex-col gap-5 lg:w-72">
+                    <Card className="flex h-72 min-h-0 flex-col gap-0 py-0 lg:h-auto lg:flex-1">
                         <div className="flex items-center justify-between gap-2 border-b border-border bg-muted px-4 py-2.5">
                             <h2 className="text-sm font-semibold">
                                 {from_key(selected).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
@@ -411,7 +411,7 @@ export default function Agenda({ day }: { day?: string }) {
                         </div>
                     </Card>
 
-                    <Card className="flex min-h-0 flex-1 flex-col gap-0 py-0">
+                    <Card className="flex h-72 min-h-0 flex-col gap-0 py-0 lg:h-auto lg:flex-1">
                         <h2 className="border-b border-border bg-muted px-4 py-3 text-sm font-semibold">Upcoming</h2>
 
                         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-3 [scrollbar-width:none]">

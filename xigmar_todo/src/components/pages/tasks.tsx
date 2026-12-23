@@ -259,6 +259,18 @@ export default function Tasks() {
                         </div>
                     </div>
                     {task.description && <Description text={task.description} />}
+                    {/* Touch screens can't drag, so pick the status here */}
+                    <select
+                        value={task.status}
+                        aria-label={`Status of ${task.title}`}
+                        onChange={(event) => handle_set_status(task, event.target.value as TasksProps["status"])}
+                        className="mt-2 hidden h-8 rounded-lg border border-input bg-popover px-2 text-sm scheme-dark outline-none pointer-coarse:block focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                        <option value="pending">Pending</option>
+                        <option value="todo">To-Do</option>
+                        <option value="inprogress">In-Progress</option>
+                        <option value="done">Done</option>
+                    </select>
                     {(task.due_date || task.status === "done") && (
                         <div className="flex items-center justify-between gap-2 pt-4 text-xs">
                             {task.due_date && <p className="text-[#22C55E]">Due {format_date(task.due_date)}</p>}
@@ -278,15 +290,16 @@ export default function Tasks() {
     if (loading) return <Loading />
 
     return (
-        <div className="flex h-full flex-col gap-6">
-            <div className="flex flex-row items-center justify-between">
-                <div className="flex items-center gap-4">
+        <div className="flex min-h-full flex-col gap-6 md:h-full">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3 md:gap-4">
                     <Link
                         href="/projects"
                         className={buttonVariants({ variant: "secondary", size: "default" })}
+                        aria-label="Back to Projects"
                     >
                         <ArrowLeft aria-hidden />
-                        Back to Projects
+                        <span className="hidden sm:inline">Back to Projects</span>
                     </Link>
                     <h1 className="text-2xl font-semibold text-[#22C55E]">{projectName}</h1>
                     {projectStatus === "archive" && <p className="pl-2 text-sm font-bold text-destructive">---Archived---</p>}
@@ -352,26 +365,26 @@ export default function Tasks() {
                     </Dialog.Portal>
                 </Dialog.Root>
             </div>
-            <div className="grid min-h-0 flex-1 grid-cols-4 gap-5">
-                <Card {...drop_area("pending")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
+            <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <Card {...drop_area("pending")} className="flex max-h-96 min-h-0 flex-col items-center pt-0 lg:max-h-none data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Pending</h2>
 
                     {show_tasks("pending")}
                 </Card>
 
-                <Card {...drop_area("todo")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
+                <Card {...drop_area("todo")} className="flex max-h-96 min-h-0 flex-col items-center pt-0 lg:max-h-none data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">To-Do</h2>
 
                     {show_tasks("todo")}
                 </Card>
 
-                <Card {...drop_area("inprogress")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
+                <Card {...drop_area("inprogress")} className="flex max-h-96 min-h-0 flex-col items-center pt-0 lg:max-h-none data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">In-Progress</h2>
 
                     {show_tasks("inprogress")}
                 </Card>
 
-                <Card {...drop_area("done")} className="flex min-h-0 flex-col items-center pt-0 data-over:ring-2 data-over:ring-[#22C55E]">
+                <Card {...drop_area("done")} className="flex max-h-96 min-h-0 flex-col items-center pt-0 lg:max-h-none data-over:ring-2 data-over:ring-[#22C55E]">
                     <h2 className="w-full border-b border-border bg-muted py-2.5 text-center text-sm font-semibold">Done</h2>
 
                     {show_tasks("done")}
